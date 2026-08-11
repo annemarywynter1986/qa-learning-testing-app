@@ -61,7 +61,9 @@ export default function LessonScreen() {
       questions: buildLessonQuestions(lesson),
       config: { ...LESSON_CONFIG, hearts: heartsAvailable(progress, Date.now()) },
       title: `${unit.category.name} · ${lesson.title}`,
-      accent: resolveAccent(unit.category.accent),
+      // Lessons are brand green throughout rather than per-category: the run is
+      // the app's core loop, so it should look like the app, not like the unit.
+      accent: theme.tint,
     };
     // `progress` is read for the opening heart count only; re-reading it as the
     // run proceeds would rebuild the questions mid-lesson.

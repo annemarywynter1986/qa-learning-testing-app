@@ -45,6 +45,30 @@ export async function tapTestId(app: App, testId: string, timeout = DEFAULT_TIME
  * below its misses-review list, so they are mounted but off-screen. WebdriverIO
  * scrolls them into view as part of the click.
  */
+/**
+ * Scrolls an element into view before it is read.
+ *
+ * `waitForDisplayed` fails for something that is mounted but below the fold,
+ * which is the normal state of anything low on a long screen — the accuracy
+ * tiles on the profile sit under the XP, crown and hearts tiles. Scrolling
+ * first keeps the assertion honest: it still proves the value is reachable and
+ * visible, rather than merely present in the hierarchy.
+ */
+export async function scrollToTestId(app: App, testId: string, timeout = DEFAULT_TIMEOUT) {
+  const element = byTestId(app, testId);
+  await element.waitForExist({ timeout, timeoutMsg: `"${testId}" does not exist` });
+
+  if (!(await element.isDisplayed())) {
+    await app.execute('mobile: scroll', {
+      elementId: await element.elementId,
+      toVisible: true,
+    });
+  }
+
+  await element.waitForDisplayed({ timeout, timeoutMsg: `"${testId}" never came into view` });
+  return element;
+}
+
 export async function tapMaybeOffscreen(app: App, testId: string, timeout = DEFAULT_TIMEOUT) {
   const element = byTestId(app, testId);
   await element.waitForExist({ timeout, timeoutMsg: `"${testId}" does not exist` });

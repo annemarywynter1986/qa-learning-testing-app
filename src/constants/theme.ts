@@ -29,14 +29,14 @@ export const Colors = {
     /** Text and glyphs that sit on top of an accent-filled surface. */
     textOnAccent: '#FFFFFF',
 
-    /** Brand accent, used for primary actions. */
-    tint: '#2A800B',
-    tintPressed: '#22690A',
+    /** Brand accent, used for primary actions. White on it clears 4.5:1. */
+    tint: '#0E7C86',
+    tintPressed: '#0A5F66',
     /**
-     * The brand green at full brightness. Decorative only — it is too light to
-     * carry text, so it fills completed path nodes and progress tracks.
+     * The brand teal at full brightness. Decorative only — it is too light to
+     * carry text, so it fills progress tracks and celebratory flourishes.
      */
-    brandBright: '#5BC834',
+    brandBright: '#16A9B5',
 
     success: '#1B873F',
     successSurface: '#E4F5E9',
@@ -70,9 +70,9 @@ export const Colors = {
      */
     textOnAccent: '#0B0B0F',
 
-    tint: '#7FD84F',
-    tintPressed: '#96E56C',
-    brandBright: '#7FD84F',
+    tint: '#4FD1D9',
+    tintPressed: '#6FDDE4',
+    brandBright: '#4FD1D9',
 
     success: '#4ADE80',
     successSurface: '#12281B',

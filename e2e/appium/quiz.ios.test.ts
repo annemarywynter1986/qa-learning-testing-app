@@ -27,6 +27,7 @@ import {
   openTab,
   playEasyLevel,
   playNextLesson,
+  scrollToTestId,
   tapMaybeOffscreen,
   tapTestId,
   textOfTestId,
@@ -234,7 +235,7 @@ describe('QA Testing Quiz on iOS', () => {
 
     it('records the run in progress stats', async () => {
       await openTab(app, 'Profile');
-      await waitForTestId(app, 'stat-answers');
+      await scrollToTestId(app, 'stat-answers');
 
       // Several runs may have accumulated from the quiz tests above, so assert
       // the direction rather than an exact count.
@@ -244,7 +245,7 @@ describe('QA Testing Quiz on iOS', () => {
 
     it('keeps progress across an app restart', async () => {
       await openTab(app, 'Profile');
-      await waitForTestId(app, 'stat-answers');
+      await scrollToTestId(app, 'stat-answers');
       const before = await numberOfTestId(app, 'stat-answers');
 
       // Give the AsyncStorage write time to flush before killing the process.
@@ -254,7 +255,7 @@ describe('QA Testing Quiz on iOS', () => {
 
       await waitForTestId(app, 'continue-lesson', 90_000);
       await openTab(app, 'Profile');
-      await waitForTestId(app, 'stat-answers', 60_000);
+      await scrollToTestId(app, 'stat-answers', 60_000);
 
       expect(await numberOfTestId(app, 'stat-answers')).toBe(before);
     });

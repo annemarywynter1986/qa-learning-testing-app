@@ -223,27 +223,40 @@ function UnitBlock({
 
   return (
     <View style={styles.unit} testID={`unit-${unit.id}`}>
-      <Surface style={[styles.unitBanner, { backgroundColor: accent, borderColor: accent }]}>
+      {/* The banner is a neutral card carrying the category colour as a chip and
+          a leading rule, rather than a full colour-flood. With twelve accents,
+          flooding meant every screen took a different identity and the brand
+          had none; this way the teal nodes stay the loudest thing on the path. */}
+      <Surface style={styles.unitBanner}>
+        <View style={[styles.unitRule, { backgroundColor: accent }]} />
+
         <View style={styles.unitBannerRow}>
-          <Icon name={unit.category.symbol} size={22} color={theme.textOnAccent} />
+          <View style={[styles.unitIcon, { backgroundColor: withAlpha(accent, 0.14) }]}>
+            <Icon name={unit.category.symbol} size={20} color={accent} />
+          </View>
+
           <View style={styles.unitBannerText}>
-            <ThemedText variant="overline" color={withAlpha(theme.textOnAccent, 0.75)}>
+            <ThemedText variant="overline" color={accent}>
               Unit {unit.position}
             </ThemedText>
-            <ThemedText variant="heading" color={theme.textOnAccent}>
-              {unit.category.name}
-            </ThemedText>
-            <ThemedText variant="caption" color={withAlpha(theme.textOnAccent, 0.85)}>
+            <ThemedText variant="heading">{unit.category.name}</ThemedText>
+            <ThemedText variant="caption" themeColor="textSecondary">
               {unit.category.blurb}
             </ThemedText>
-          </View>
-        </View>
 
-        <View style={styles.unitCrowns}>
-          <Icon name={stats.isGilded ? 'crown.fill' : 'crown'} size={13} color={theme.textOnAccent} />
-          <ThemedText variant="captionStrong" color={theme.textOnAccent}>
-            {stats.crowns} / {stats.maxCrowns}
-          </ThemedText>
+            <View style={styles.unitCrowns}>
+              <Icon
+                name={stats.isGilded ? 'crown.fill' : 'crown'}
+                size={13}
+                color={stats.isGilded ? theme.xp : theme.textTertiary}
+              />
+              <ThemedText
+                variant="captionStrong"
+                themeColor={stats.isGilded ? 'text' : 'textTertiary'}>
+                {stats.crowns} / {stats.maxCrowns}
+              </ThemedText>
+            </View>
+          </View>
         </View>
       </Surface>
 
@@ -256,7 +269,7 @@ function UnitBlock({
               lesson={lesson}
               status={statusFor(progress, lesson)}
               crowns={crownsFor(progress, lesson.id)}
-              accent={accent}
+              accent={theme.tint}
               onPress={() => onNodePress(lesson)}
             />
           </View>
@@ -311,11 +324,28 @@ const styles = StyleSheet.create({
   },
   unitBanner: {
     gap: Spacing.three,
+    overflow: 'hidden',
+  },
+  /** Full-bleed colour rule down the leading edge of the card. */
+  unitRule: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 5,
   },
   unitBannerRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: Spacing.three,
+  },
+  unitIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: Radius.md,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   unitBannerText: {
     flex: 1,
@@ -326,6 +356,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.one + 1,
     alignSelf: 'flex-start',
+    marginTop: Spacing.two,
   },
   nodes: {
     alignItems: 'center',
