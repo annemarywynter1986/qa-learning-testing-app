@@ -46,30 +46,6 @@ export async function tapTestId(app: App, testId: string, timeout = DEFAULT_TIME
  * below its misses-review list, so they are mounted but off-screen. WebdriverIO
  * scrolls them into view as part of the click.
  */
-/**
- * Scrolls an element into view before it is read.
- *
- * `waitForDisplayed` fails for something that is mounted but below the fold,
- * which is the normal state of anything low on a long screen — the accuracy
- * tiles on the profile sit under the XP, crown and hearts tiles. Scrolling
- * first keeps the assertion honest: it still proves the value is reachable and
- * visible, rather than merely present in the hierarchy.
- */
-export async function scrollToTestId(app: App, testId: string, timeout = DEFAULT_TIMEOUT) {
-  const element = byTestId(app, testId);
-  await element.waitForExist({ timeout, timeoutMsg: `"${testId}" does not exist` });
-
-  if (!(await element.isDisplayed())) {
-    await app.execute('mobile: scroll', {
-      elementId: await element.elementId,
-      toVisible: true,
-    });
-  }
-
-  await element.waitForDisplayed({ timeout, timeoutMsg: `"${testId}" never came into view` });
-  return element;
-}
-
 export async function tapMaybeOffscreen(app: App, testId: string, timeout = DEFAULT_TIMEOUT) {
   const element = byTestId(app, testId);
   await element.waitForExist({ timeout, timeoutMsg: `"${testId}" does not exist` });
@@ -88,8 +64,24 @@ export async function isTestIdDisplayed(app: App, testId: string) {
  * A React Native `View` exposes no text of its own on iOS, so for container
  * testIDs this falls back to concatenating the static text of its descendants.
  */
+/**
+ * Reads an element's text, whether or not it is on screen.
+ *
+ * Waits for existence rather than display: anything low on a long screen (the
+ * accuracy tiles below the profile's XP and crown tiles) is mounted but not
+ * displayed, and XCUITest still reports `label`/`value` for it. Scrolling it
+ * into view first is the obvious alternative and is worse — `mobile: scroll`
+ * is implemented as swipes, and one starting near the bottom edge triggers the
+ * system app-switcher gesture, which backgrounds the app and fails every
+ * subsequent lookup. The trade-off is that this asserts the value, not its
+ * visibility; use `isTestIdDisplayed` when visibility is the point.
+ */
 export async function textOfTestId(app: App, testId: string) {
-  const element = await waitForTestId(app, testId);
+  const element = byTestId(app, testId);
+  await element.waitForExist({
+    timeout: DEFAULT_TIMEOUT,
+    timeoutMsg: `"${testId}" does not exist`,
+  });
 
   const direct =
     (await element.getAttribute('value')) ||
