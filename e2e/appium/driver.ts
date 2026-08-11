@@ -1,6 +1,6 @@
 import { remote, type Browser } from 'webdriverio';
 
-import { APPIUM_PORT, assertSimulatorAvailable, capabilities } from './config';
+import { APPIUM_PORT, assertSimulatorAvailable, capabilities, ensureSimulatorBooted } from './config';
 
 export type App = Browser;
 
@@ -8,6 +8,7 @@ const DEFAULT_TIMEOUT = 20_000;
 
 export async function launchApp(): Promise<App> {
   assertSimulatorAvailable();
+  ensureSimulatorBooted();
 
   return remote({
     hostname: '127.0.0.1',

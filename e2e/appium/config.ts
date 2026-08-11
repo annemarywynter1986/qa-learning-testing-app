@@ -44,6 +44,42 @@ export function resolveAppPath(): string {
   );
 }
 
+/**
+ * Boots the target simulator and waits for it to finish, unless it is already up.
+ *
+ * Appium will happily start a session against a device that is shutting down —
+ * it logs "iOS Simulator ... is not running" and carries on, and every later
+ * lookup then fails against a device that is not there. Booting explicitly, and
+ * through Simulator.app so the boot actually completes, makes a run reproducible
+ * instead of dependent on whatever state the machine was left in.
+ */
+export function ensureSimulatorBooted() {
+  const udidOf = () => {
+    const devices = execSync('xcrun simctl list devices available', { encoding: 'utf8' });
+    // e.g. "    iPhone 16 Pro (UDID) (Booted)"
+    const line = devices
+      .split('\n')
+      .find((row) => row.trim().startsWith(`${DEVICE_NAME} (`));
+    if (!line) return null;
+    const match = line.match(/\(([0-9A-F-]{36})\)/i);
+    return match ? { udid: match[1], booted: line.includes('(Booted)') } : null;
+  };
+
+  const device = udidOf();
+  if (!device) return;
+  if (device.booted) return;
+
+  // `open -a Simulator` first: booting headless leaves the boot monitor hanging,
+  // which Appium then waits out in full before failing.
+  try {
+    execSync('open -a Simulator', { stdio: 'ignore' });
+    execSync(`xcrun simctl bootstatus ${device.udid} -b`, { stdio: 'ignore', timeout: 240_000 });
+  } catch {
+    // bootstatus exits non-zero on an already-booted device and on some
+    // transient monitor errors; the session attempt reports the real problem.
+  }
+}
+
 /** Fails fast with an actionable message rather than a cryptic driver error. */
 export function assertSimulatorAvailable() {
   const devices = execSync('xcrun simctl list devices available', { encoding: 'utf8' });
