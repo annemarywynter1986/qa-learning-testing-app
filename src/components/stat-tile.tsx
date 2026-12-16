@@ -1,3 +1,4 @@
+import { Image, type ImageSource } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
@@ -11,22 +12,29 @@ import { useTheme } from '@/hooks/use-theme';
 type StatTileProps = {
   label: string;
   value: string;
-  icon: SFSymbol;
+  /** An SF Symbol in a tinted well, or `art` instead. */
+  icon?: SFSymbol;
+  /** One of the illustrated game icons from `@/constants/art`, shown in place of `icon`. */
+  art?: ImageSource | number;
   color?: string;
   /** Optional supporting line under the value. */
   detail?: string;
   testID?: string;
 };
 
-export function StatTile({ label, value, icon, color, detail, testID }: StatTileProps) {
+export function StatTile({ label, value, icon, art, color, detail, testID }: StatTileProps) {
   const theme = useTheme();
   const accent = color ?? theme.tint;
 
   return (
     <Surface style={styles.tile} testID={testID}>
-      <View style={[styles.iconWell, { backgroundColor: withAlpha(accent, 0.14) }]}>
-        <Icon name={icon} size={16} color={accent} />
-      </View>
+      {art ? (
+        <Image source={art} style={styles.art} contentFit="contain" />
+      ) : icon ? (
+        <View style={[styles.iconWell, { backgroundColor: withAlpha(accent, 0.14) }]}>
+          <Icon name={icon} size={16} color={accent} />
+        </View>
+      ) : null}
       {/* The value carries its own testID: on iOS a container view exposes no
           text of its own, so automation has to read the Text node directly. */}
       <ThemedText
@@ -62,6 +70,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.two,
+  },
+  art: {
+    width: 34,
+    height: 34,
+    marginBottom: Spacing.one,
   },
   value: {
     fontVariant: ['tabular-nums'],

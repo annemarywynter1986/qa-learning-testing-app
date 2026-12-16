@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Image } from 'expo-image';
+import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
 import { Button } from '@/components/button';
 import { Surface } from '@/components/card';
@@ -10,12 +11,14 @@ import { withAlpha } from '@/components/pill';
 import { Screen } from '@/components/screen';
 import { StatTile } from '@/components/stat-tile';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { GameIcon, Mascot } from '@/constants/art';
+import { Spacing } from '@/constants/theme';
 import { LESSON_BY_ID, MAX_CROWNS, QUESTION_BY_ID, UNIT_BY_ID } from '@/data';
 import { useNow } from '@/hooks/use-now';
-import { useAccent, useTheme } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useProgress } from '@/store/progress-provider';
 import {
+  HEARTS_MAX,
   heartsAvailable,
   isLessonUnlocked,
   mistakeQuestionIds,
@@ -29,13 +32,11 @@ const minutesUntil = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));
 export default function LessonCompleteScreen() {
   const router = useRouter();
   const theme = useTheme();
-  const resolveAccent = useAccent();
   const now = useNow();
   const { progress, lastLesson } = useProgress();
 
   const lesson = lastLesson ? LESSON_BY_ID.get(lastLesson.lessonId) : undefined;
   const unit = lesson ? UNIT_BY_ID[lesson.unitId] : undefined;
-  const accent = unit ? resolveAccent(unit.category.accent) : theme.tint;
 
   const summary = useMemo(() => {
     if (!lastLesson) return null;
@@ -77,9 +78,9 @@ export default function LessonCompleteScreen() {
     return (
       <Screen>
         <Animated.View entering={FadeInDown.duration(300)} style={styles.hero}>
-          <View style={[styles.heroIcon, { backgroundColor: withAlpha(theme.heart, 0.14) }]}>
-            <Icon name="heart.slash.fill" size={30} color={theme.heart} />
-          </View>
+          <Animated.View entering={ZoomIn.duration(420).springify()}>
+            <Image source={Mascot.sleepy} style={styles.mascot} contentFit="contain" accessible={false} />
+          </Animated.View>
           <ThemedText variant="title" testID="lesson-failed">
             Out of hearts
           </ThemedText>
@@ -88,6 +89,24 @@ export default function LessonCompleteScreen() {
               ? 'Your hearts are back — try the lesson again.'
               : `One heart comes back in about ${minutesUntil(waitMs)} min. You can also earn one by clearing a round of practice without a miss.`}
           </ThemedText>
+
+          {/* The empty row makes the wait visible: the first heart is the one refilling. */}
+          <View style={styles.heartRow} accessible accessibilityLabel={`0 of ${HEARTS_MAX} hearts`}>
+            {Array.from({ length: HEARTS_MAX }, (_, index) => (
+              <View key={index} style={styles.heartSlot}>
+                <Image
+                  source={GameIcon.heartEmpty}
+                  style={[styles.heartArt, index > 0 && styles.heartArtWaiting]}
+                  contentFit="contain"
+                />
+                {index === 0 && waitMs !== null ? (
+                  <ThemedText variant="captionStrong" color={theme.heart} style={styles.tabular}>
+                    {minutesUntil(waitMs)} min
+                  </ThemedText>
+                ) : null}
+              </View>
+            ))}
+          </View>
         </Animated.View>
 
         <View style={styles.actions}>
@@ -119,13 +138,14 @@ export default function LessonCompleteScreen() {
   return (
     <Screen>
       <Animated.View entering={FadeInDown.duration(300)} style={styles.hero}>
-        <View style={[styles.heroIcon, { backgroundColor: withAlpha(accent, 0.14) }]}>
-          <Icon
-            name={lastLesson.perfect ? 'star.circle.fill' : 'checkmark.seal.fill'}
-            size={30}
-            color={accent}
+        <Animated.View entering={ZoomIn.duration(420).springify()}>
+          <Image
+            source={lastLesson.perfect ? Mascot.star : Mascot.celebrate}
+            style={styles.mascot}
+            contentFit="contain"
+            accessible={false}
           />
-        </View>
+        </Animated.View>
 
         <ThemedText variant="overline" themeColor="textTertiary">
           {unit ? unit.category.name : 'Lesson'} · {lesson.title}
@@ -139,31 +159,28 @@ export default function LessonCompleteScreen() {
         <StatTile
           label="XP earned"
           value={`+${lastLesson.xpAwarded}`}
-          icon="bolt.fill"
-          color={theme.xp}
+          art={GameIcon.xp}
           detail={lastLesson.perfect ? 'includes perfect bonus' : undefined}
           testID="lesson-xp"
         />
         <StatTile
           label="First-try accuracy"
           value={`${Math.round(summary.ratio * 100)}%`}
-          icon="target"
-          color={accent}
+          art={GameIcon.target}
           detail={`${summary.correct} of ${summary.total}`}
           testID="lesson-accuracy"
         />
         <StatTile
           label="Hearts left"
           value={`${heartsAvailable(progress, now)}`}
-          icon="heart.fill"
-          color={theme.heart}
+          art={GameIcon.heart}
           testID="lesson-hearts"
         />
       </View>
 
       {gainedCrown ? (
-        <Surface style={[styles.banner, { borderColor: withAlpha(theme.xp, 0.4) }]}>
-          <Icon name="crown.fill" size={18} color={theme.xp} />
+        <Surface style={[styles.banner, { borderColor: withAlpha(theme.xp, 0.4), backgroundColor: withAlpha(theme.xp, 0.08) }]}>
+          <Image source={GameIcon.crown} style={styles.bannerArt} contentFit="contain" />
           <View style={styles.bannerText}>
             <ThemedText variant="bodyStrong">
               {lastLesson.crownsAfter === MAX_CROWNS ? 'Lesson mastered' : 'Crown earned'}
@@ -180,7 +197,7 @@ export default function LessonCompleteScreen() {
 
       {lastLesson.metGoal ? (
         <Surface style={[styles.banner, { borderColor: withAlpha(theme.streak, 0.4) }]}>
-          <Icon name="flame.fill" size={18} color={theme.streak} />
+          <Image source={GameIcon.flame} style={styles.bannerArt} contentFit="contain" />
           <View style={styles.bannerText}>
             <ThemedText variant="bodyStrong">Daily goal hit</ThemedText>
             <ThemedText variant="caption" themeColor="textSecondary">
@@ -197,7 +214,6 @@ export default function LessonCompleteScreen() {
           <Button
             label={`Continue to ${upcoming.title}`}
             icon="arrow.right"
-            color={accent}
             onPress={() => router.replace(`/lesson?id=${upcoming.id}`)}
             testID="lesson-continue"
           />
@@ -257,14 +273,33 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     marginBottom: Spacing.five,
   },
-  heroIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: Radius.lg,
-    borderCurve: 'continuous',
-    alignItems: 'center',
+  mascot: {
+    width: 168,
+    height: 168,
+  },
+  heartRow: {
+    flexDirection: 'row',
     justifyContent: 'center',
-    marginBottom: Spacing.two,
+    gap: Spacing.two,
+    marginTop: Spacing.three,
+  },
+  heartSlot: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  heartArt: {
+    width: 36,
+    height: 36,
+  },
+  heartArtWaiting: {
+    opacity: 0.45,
+  },
+  tabular: {
+    fontVariant: ['tabular-nums'],
+  },
+  bannerArt: {
+    width: 30,
+    height: 30,
   },
   centered: {
     textAlign: 'center',
