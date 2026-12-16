@@ -1,16 +1,24 @@
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { Surface } from '@/components/card';
 import { withAlpha } from '@/components/pill';
 import { Screen } from '@/components/screen';
-import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
+import { GameIcon, Mascot } from '@/constants/art';
 import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
 import { CATEGORY_BY_ID, DIFFICULTY_LABELS } from '@/data';
-import { useAccent, useTheme } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useProgress } from '@/store/progress-provider';
+import type { LeaderboardEntry } from '@/store/progress-state';
 
-const MEDAL_COLORS = ['#D4A017', '#9DA3AA', '#B87333'];
+const MEDALS = [GameIcon.medalGold, GameIcon.medalSilver, GameIcon.medalBronze];
+/** Podium step heights for 1st, 2nd and 3rd. */
+const STEP_HEIGHT = [92, 66, 48];
+/** Left-to-right order on the podium: 2nd, 1st, 3rd. */
+const PODIUM_ORDER = [1, 0, 2];
 
 const formatDate = (epochMs: number) =>
   new Date(epochMs).toLocaleDateString(undefined, {
@@ -19,12 +27,20 @@ const formatDate = (epochMs: number) =>
     year: 'numeric',
   });
 
+const describe = (entry: LeaderboardEntry) => {
+  const category = entry.categoryId ? CATEGORY_BY_ID[entry.categoryId] : null;
+  return `${category ? category.name : 'Mixed quiz'}${
+    entry.difficulty ? ` · ${DIFFICULTY_LABELS[entry.difficulty]}` : ''
+  }`;
+};
+
 export default function LeaderboardScreen() {
-  const theme = useTheme();
-  const resolveAccent = useAccent();
+  const router = useRouter();
   const { progress } = useProgress();
 
   const entries = progress.leaderboard;
+  const podium = entries.slice(0, 3);
+  const rest = entries.slice(3);
 
   return (
     <Screen bottomInset={BottomTabInset}>
@@ -37,67 +53,118 @@ export default function LeaderboardScreen() {
 
       {entries.length === 0 ? (
         <Surface style={styles.emptyCard} testID="leaderboard-empty">
-          <Icon name="trophy.fill" size={24} color={theme.textTertiary} />
-          <ThemedText variant="bodyStrong">No scores yet</ThemedText>
-          <ThemedText variant="caption" themeColor="textSecondary" style={styles.centered}>
-            Finish a quiz and save your score to start a leaderboard.
+          <Image source={Mascot.trophy} style={styles.emptyMascot} contentFit="contain" accessible={false} />
+          <ThemedText variant="heading">No scores yet</ThemedText>
+          <ThemedText variant="body" themeColor="textSecondary" style={styles.centered}>
+            Finish a timed challenge and save your score to get on the board.
           </ThemedText>
+          <View style={styles.emptyAction}>
+            <Button
+              label="Start a challenge"
+              icon="arrow.right"
+              onPress={() => router.push('/quiz?category=mixed&difficulty=all')}
+              testID="leaderboard-start"
+            />
+          </View>
         </Surface>
       ) : (
-        <Surface style={styles.list} testID="leaderboard-list">
-          {entries.map((entry, index) => {
-            const category = entry.categoryId ? CATEGORY_BY_ID[entry.categoryId] : null;
-            const accent = category ? resolveAccent(category.accent) : theme.tint;
-            const medal = MEDAL_COLORS[index];
+        <View testID="leaderboard-list" style={styles.board}>
+          <View style={styles.podium}>
+            {PODIUM_ORDER.filter((index) => index < podium.length).map((index) => (
+              <PodiumPlace key={podium[index].id} entry={podium[index]} index={index} />
+            ))}
+          </View>
 
-            return (
-              <View
-                key={entry.id}
-                testID={`leaderboard-row-${index}`}
-                style={[
-                  styles.row,
-                  index > 0 && {
-                    borderTopWidth: StyleSheet.hairlineWidth,
-                    borderTopColor: theme.border,
-                  },
-                ]}>
-                <View
-                  style={[
-                    styles.rank,
-                    { backgroundColor: withAlpha(medal ?? theme.textSecondary, 0.16) },
-                  ]}>
-                  <ThemedText variant="captionStrong" color={medal ?? theme.textSecondary}>
-                    {index + 1}
-                  </ThemedText>
-                </View>
-
-                <View style={styles.details}>
-                  <ThemedText
-                    variant="bodyStrong"
-                    numberOfLines={1}
-                    testID={`leaderboard-name-${index}`}>
-                    {entry.name}
-                  </ThemedText>
-                  <ThemedText variant="caption" themeColor="textTertiary">
-                    {category ? category.name : 'Mixed quiz'}
-                    {entry.difficulty ? ` · ${DIFFICULTY_LABELS[entry.difficulty]}` : ''} ·{' '}
-                    {formatDate(entry.finishedAt)}
-                  </ThemedText>
-                </View>
-
-                <ThemedText
-                  variant="bodyStrong"
-                  color={accent}
-                  style={styles.score}
-                  testID={`leaderboard-score-${index}`}>
-                  {entry.score}
-                </ThemedText>
-              </View>
-            );
-          })}
-        </Surface>
+          {rest.length > 0 ? (
+            <Surface style={styles.list}>
+              {rest.map((entry, offset) => (
+                <ListRow key={entry.id} entry={entry} index={offset + 3} first={offset === 0} />
+              ))}
+            </Surface>
+          ) : null}
+        </View>
       )}
     </Screen>
+  );
+}
+
+/** One of the top three: medal, name and score standing on a podium step. */
+function PodiumPlace({ entry, index }: { entry: LeaderboardEntry; index: number }) {
+  const theme = useTheme();
+  const stepColor = index === 0 ? theme.xp : theme.textTertiary;
+
+  return (
+    <View style={styles.place} testID={`leaderboard-row-${index}`}>
+      <Image
+        source={MEDALS[index]}
+        style={index === 0 ? styles.medalFirst : styles.medal}
+        contentFit="contain"
+        accessibilityLabel={`Rank ${index + 1}`}
+      />
+      <ThemedText
+        variant="bodyStrong"
+        numberOfLines={1}
+        style={styles.centered}
+        testID={`leaderboard-name-${index}`}>
+        {entry.name}
+      </ThemedText>
+      <ThemedText
+        variant="heading"
+        color={index === 0 ? theme.xp : theme.text}
+        style={styles.score}
+        testID={`leaderboard-score-${index}`}>
+        {entry.score}
+      </ThemedText>
+      <View
+        style={[
+          styles.step,
+          {
+            height: STEP_HEIGHT[index],
+            backgroundColor: withAlpha(stepColor, index === 0 ? 0.18 : 0.12),
+            borderColor: withAlpha(stepColor, 0.35),
+          },
+        ]}>
+        <ThemedText variant="title" color={withAlpha(stepColor, 0.8)}>
+          {index + 1}
+        </ThemedText>
+      </View>
+    </View>
+  );
+}
+
+function ListRow({ entry, index, first }: { entry: LeaderboardEntry; index: number; first: boolean }) {
+  const theme = useTheme();
+
+  return (
+    <View
+      testID={`leaderboard-row-${index}`}
+      style={[
+        styles.row,
+        !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
+      ]}>
+      <View style={[styles.rank, { backgroundColor: theme.well }]}>
+        <ThemedText variant="captionStrong" themeColor="textSecondary">
+          {index + 1}
+        </ThemedText>
+      </View>
+
+      <View style={styles.details}>
+        <ThemedText variant="bodyStrong" numberOfLines={1} testID={`leaderboard-name-${index}`}>
+          {entry.name}
+        </ThemedText>
+        <ThemedText variant="caption" themeColor="textTertiary" numberOfLines={1}>
+          {describe(entry)} · {formatDate(entry.finishedAt)}
+        </ThemedText>
+      </View>
+
+      <ThemedText
+        variant="bodyStrong"
+        color={theme.tint}
+        style={styles.score}
+        testID={`leaderboard-score-${index}`}>
+        {entry.score}
+      </ThemedText>
+    </View>
   );
 }
 
@@ -109,10 +176,53 @@ const styles = StyleSheet.create({
   emptyCard: {
     alignItems: 'center',
     gap: Spacing.two,
-    paddingVertical: Spacing.six,
+    paddingVertical: Spacing.five,
+  },
+  emptyMascot: {
+    width: 150,
+    height: 150,
+  },
+  emptyAction: {
+    alignSelf: 'stretch',
+    marginTop: Spacing.three,
   },
   centered: {
     textAlign: 'center',
+  },
+  board: {
+    gap: Spacing.five,
+  },
+  podium: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: Spacing.two,
+  },
+  place: {
+    flex: 1,
+    maxWidth: 130,
+    alignItems: 'center',
+    gap: 2,
+  },
+  medal: {
+    width: 52,
+    height: 52,
+    marginBottom: Spacing.one,
+  },
+  medalFirst: {
+    width: 68,
+    height: 68,
+    marginBottom: Spacing.one,
+  },
+  step: {
+    alignSelf: 'stretch',
+    marginTop: Spacing.two,
+    borderTopLeftRadius: Radius.md,
+    borderTopRightRadius: Radius.md,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    alignItems: 'center',
+    paddingTop: Spacing.two,
   },
   list: {
     padding: 0,

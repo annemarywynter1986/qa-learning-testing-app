@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -9,6 +10,7 @@ import { Screen } from '@/components/screen';
 import { StatTile } from '@/components/stat-tile';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
+import { GameIcon, Mascot, UnitBadge } from '@/constants/art';
 import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
 import { CATEGORIES, DIFFICULTIES, DIFFICULTY_LABELS, LESSONS, TOTAL_CROWNS } from '@/data';
 import { useNow } from '@/hooks/use-now';
@@ -22,12 +24,29 @@ import {
   heartsAvailable,
   HEARTS_MAX,
   lessonsCompleted,
+  localDayKey,
   mostMissedQuestions,
   msUntilNextHeart,
   overallAccuracy,
   totalCrowns,
 } from '@/store/progress-state';
 import { useProgress } from '@/store/progress-provider';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The last seven days, oldest first, with whether each one hit its goal. */
+const weekOf = (xpByDay: Record<string, number>, dailyGoal: number, now: number) =>
+  Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(now - (6 - index) * DAY_MS);
+    const xp = xpByDay[localDayKey(date)] ?? 0;
+    return {
+      key: localDayKey(date),
+      letter: date.toLocaleDateString('en-US', { weekday: 'narrow' }),
+      met: xp >= dailyGoal && dailyGoal > 0,
+      started: xp > 0,
+      isToday: index === 6,
+    };
+  });
 
 export default function StatsScreen() {
   const theme = useTheme();
@@ -56,38 +75,73 @@ export default function StatsScreen() {
         <ThemedText variant="title">Profile</ThemedText>
       </View>
 
-      <View style={styles.tiles}>
+      <Surface
+        style={[styles.streakCard, { borderColor: withAlpha(theme.streak, 0.35), backgroundColor: withAlpha(theme.streak, 0.07) }]}
+        testID="stat-streak">
+        <View style={styles.streakTop}>
+          <Image source={Mascot.flame} style={styles.streakMascot} contentFit="contain" accessible={false} />
+          <View style={styles.streakText}>
+            <View style={styles.streakValueRow}>
+              <ThemedText variant="numeric" color={theme.streak} testID="stat-streak-value">
+                {streak}
+              </ThemedText>
+              <ThemedText variant="heading">day streak</ThemedText>
+            </View>
+            <ThemedText variant="caption" themeColor="textSecondary">
+              Best {progress.longestStreak}
+            </ThemedText>
+          </View>
+        </View>
+
+        <View style={styles.week} accessible accessibilityLabel="Daily goal over the last seven days">
+          {weekOf(progress.xpByDay, progress.dailyGoal, now).map((day) => (
+            <View key={day.key} style={styles.day}>
+              <View
+                style={[
+                  styles.dayDot,
+                  {
+                    backgroundColor: day.met
+                      ? theme.streak
+                      : day.started
+                        ? withAlpha(theme.streak, 0.3)
+                        : withAlpha(theme.textTertiary, 0.15),
+                    borderColor: day.isToday ? theme.streak : 'transparent',
+                  },
+                ]}>
+                {day.met ? <Image source={GameIcon.flame} style={styles.dayFlame} contentFit="contain" /> : null}
+              </View>
+              <ThemedText variant="captionStrong" themeColor={day.isToday ? 'text' : 'textTertiary'}>
+                {day.letter}
+              </ThemedText>
+            </View>
+          ))}
+        </View>
+      </Surface>
+
+      <View style={[styles.tiles, styles.tilesBelow]}>
         <StatTile
           label="Total XP"
           value={`${progress.xp}`}
-          icon="bolt.fill"
-          color={theme.xp}
+          art={GameIcon.xp}
           detail={`${today} today`}
           testID="stat-xp"
-        />
-        <StatTile
-          label="Day streak"
-          value={`${streak}`}
-          detail={`Best ${progress.longestStreak}`}
-          icon="flame.fill"
-          color={theme.streak}
-          testID="stat-streak"
+          style={styles.half}
         />
         <StatTile
           label="Crowns"
           value={`${totalCrowns(progress)}`}
           detail={`of ${TOTAL_CROWNS}`}
-          icon="crown.fill"
-          color={theme.xp}
+          art={GameIcon.crown}
           testID="stat-crowns"
+          style={styles.half}
         />
         <StatTile
           label="Lessons cleared"
           value={`${lessonsCompleted(progress)}`}
           detail={`of ${LESSONS.length}`}
-          icon="checkmark.seal.fill"
-          color={theme.tint}
+          art={GameIcon.trophy}
           testID="stat-lessons"
+          style={styles.half}
         />
         <StatTile
           label="Hearts"
@@ -97,9 +151,9 @@ export default function StatsScreen() {
               ? 'full'
               : `+1 in ${Math.max(1, Math.ceil(refillMs / 60_000))} min`
           }
-          icon="heart.fill"
-          color={theme.heart}
+          art={GameIcon.heart}
           testID="stat-hearts"
+          style={styles.half}
         />
       </View>
 
@@ -145,7 +199,7 @@ export default function StatsScreen() {
 
       {!hasHistory ? (
         <Surface style={[styles.emptyCard, styles.section]} testID="stats-empty">
-          <Icon name="chart.bar.fill" size={24} color={theme.textTertiary} />
+          <Image source={Mascot.magnifier} style={styles.emptyMascot} contentFit="contain" accessible={false} />
           <ThemedText variant="bodyStrong">Nothing tracked yet</ThemedText>
           <ThemedText variant="caption" themeColor="textSecondary">
             Finish a lesson and your accuracy, weakest topics, and most-missed questions will show
@@ -158,19 +212,19 @@ export default function StatsScreen() {
             <StatTile
               label="Overall accuracy"
               value={`${Math.round((overall.ratio ?? 0) * 100)}%`}
-              icon="percent"
+              art={GameIcon.target}
               testID="stat-accuracy"
             />
             <StatTile
               label="Answers given"
               value={`${overall.seen}`}
-              icon="checklist"
+              art={GameIcon.lightbulb}
               testID="stat-answers"
             />
             <StatTile
               label="Timed runs"
               value={`${progress.runs.length}`}
-              icon="flag.checkered"
+              art={GameIcon.stopwatch}
               testID="stat-runs"
             />
           </View>
@@ -225,9 +279,7 @@ export default function StatsScreen() {
                       styles.levelRow,
                       index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
                     ]}>
-                    <View style={[styles.categoryIcon, { backgroundColor: withAlpha(accent, 0.14) }]}>
-                      <Icon name={category.symbol} size={13} color={accent} />
-                    </View>
+                    <Image source={UnitBadge[category.id]} style={styles.categoryBadge} contentFit="contain" />
                     <View style={styles.levelLabel}>
                       <ThemedText variant="captionStrong">{category.name}</ThemedText>
                     </View>
@@ -332,6 +384,60 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.three,
   },
+  tilesBelow: {
+    marginTop: Spacing.three,
+  },
+  /** Two tiles to a row. */
+  half: {
+    flexBasis: '45%',
+  },
+  streakCard: {
+    borderWidth: 1.5,
+    gap: Spacing.four,
+  },
+  streakTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  streakMascot: {
+    width: 84,
+    height: 84,
+    marginVertical: -Spacing.two,
+  },
+  streakText: {
+    flex: 1,
+    gap: 2,
+  },
+  streakValueRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: Spacing.two,
+  },
+  week: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  day: {
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  dayDot: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayFlame: {
+    width: 20,
+    height: 20,
+  },
+  emptyMascot: {
+    width: 110,
+    height: 110,
+  },
   section: {
     marginTop: Spacing.six,
     gap: Spacing.three,
@@ -357,12 +463,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
   },
-  categoryIcon: {
-    width: 26,
-    height: 26,
-    borderRadius: Radius.sm - 2,
-    alignItems: 'center',
-    justifyContent: 'center',
+  categoryBadge: {
+    width: 28,
+    height: 28,
   },
   levelLabel: {
     flex: 1,

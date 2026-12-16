@@ -1,5 +1,5 @@
 import { Image, type ImageSource } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
 import { Surface } from '@/components/card';
@@ -20,14 +20,15 @@ type StatTileProps = {
   /** Optional supporting line under the value. */
   detail?: string;
   testID?: string;
+  style?: StyleProp<ViewStyle>;
 };
 
-export function StatTile({ label, value, icon, art, color, detail, testID }: StatTileProps) {
+export function StatTile({ label, value, icon, art, color, detail, testID, style }: StatTileProps) {
   const theme = useTheme();
   const accent = color ?? theme.tint;
 
   return (
-    <Surface style={styles.tile} testID={testID}>
+    <Surface style={[styles.tile, style]} testID={testID}>
       {art ? (
         <Image source={art} style={styles.art} contentFit="contain" />
       ) : icon ? (
