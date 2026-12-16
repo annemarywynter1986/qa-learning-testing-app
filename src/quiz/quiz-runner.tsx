@@ -1,16 +1,17 @@
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { Image } from 'expo-image';
+import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { Surface } from '@/components/card';
 import { ChoiceRow, type ChoiceState } from '@/components/choice-row';
 import { Icon } from '@/components/icon';
 import { withAlpha } from '@/components/pill';
 import { ProgressBar } from '@/components/progress-bar';
 import { ThemedText } from '@/components/themed-text';
+import { GameIcon, Mascot } from '@/constants/art';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { DIFFICULTY_LABELS, POINTS_BY_DIFFICULTY, type Question } from '@/data';
 import { useTheme } from '@/hooks/use-theme';
@@ -268,18 +269,25 @@ export function QuizRunner({
             </View>
           </Animated.View>
 
-          {state.revealed ? (
-            <Animated.View entering={FadeInDown.duration(260).springify()}>
-              <Surface
-                style={[styles.explanation, { borderColor: withAlpha(verdictColor, 0.4) }]}
-                testID="quiz-explanation">
-                <View style={styles.explanationHeader}>
-                  <Icon
-                    name={wasCorrect ? 'checkmark.circle.fill' : 'lightbulb.fill'}
-                    size={16}
-                    color={verdictColor}
-                  />
-                  <ThemedText variant="captionStrong" color={verdictColor}>
+        </View>
+      </ScrollView>
+
+      {state.revealed ? (
+        <Animated.View
+          entering={SlideInDown.duration(260)}
+          style={[
+            styles.panel,
+            {
+              paddingBottom: insets.bottom + Spacing.four,
+              backgroundColor: wasCorrect ? theme.successSurface : theme.warningSurface,
+              borderTopColor: withAlpha(verdictColor, 0.45),
+            },
+          ]}>
+          <View style={[styles.column, styles.panelColumn]} testID="quiz-explanation">
+            <View style={styles.verdictRow}>
+              <View style={styles.verdictText}>
+                <View style={styles.verdictTitleRow}>
+                  <ThemedText variant="heading" color={verdictColor}>
                     {wasCorrect
                       ? showScore
                         ? `Correct · +${last?.pointsEarned} pts`
@@ -288,38 +296,40 @@ export function QuizRunner({
                         ? 'Time ran out'
                         : 'Not quite'}
                   </ThemedText>
+                  {!wasCorrect && state.heartsLeft !== null ? (
+                    <View style={styles.heartLost} accessible accessibilityLabel="One heart lost">
+                      <Image source={GameIcon.heartBroken} style={styles.heartLostArt} contentFit="contain" />
+                      <ThemedText variant="captionStrong" color={theme.heart}>
+                        −1
+                      </ThemedText>
+                    </View>
+                  ) : null}
                 </View>
-
-                <ThemedText
-                  variant="body"
-                  themeColor="textSecondary"
-                  style={styles.explanationBody}>
-                  {question.explanation}
-                </ThemedText>
-
-                {!wasCorrect && config.requeueMistakes && !last?.isRetry ? (
-                  <ThemedText variant="caption" themeColor="textTertiary">
-                    You will see this one again before the end.
+                {!wasCorrect ? (
+                  <ThemedText variant="bodyStrong" themeColor="text">
+                    Answer: {question.choices[question.answer]}
                   </ThemedText>
                 ) : null}
-              </Surface>
-            </Animated.View>
-          ) : null}
-        </View>
-      </ScrollView>
+              </View>
+              <Image
+                source={wasCorrect ? Mascot.correct : Mascot.encourage}
+                style={styles.panelMascot}
+                contentFit="contain"
+                accessible={false}
+              />
+            </View>
 
-      {state.revealed ? (
-        <Animated.View
-          entering={FadeInDown.duration(200)}
-          style={[
-            styles.footer,
-            {
-              paddingBottom: insets.bottom + Spacing.four,
-              backgroundColor: theme.background,
-              borderTopColor: theme.border,
-            },
-          ]}>
-          <View style={styles.column}>
+            <ScrollView style={styles.explanationScroll} contentContainerStyle={styles.explanationContent}>
+              <ThemedText variant="body" themeColor="textSecondary">
+                {question.explanation}
+              </ThemedText>
+              {!wasCorrect && config.requeueMistakes && !last?.isRetry ? (
+                <ThemedText variant="caption" themeColor="textTertiary">
+                  You will see this one again before the end.
+                </ThemedText>
+              ) : null}
+            </ScrollView>
+
             <Button
               label={
                 state.heartsLeft === 0
@@ -331,7 +341,7 @@ export function QuizRunner({
                     : 'Continue'
               }
               icon="arrow.right"
-              color={wasCorrect ? accent : theme.warning}
+              color={wasCorrect ? theme.success : theme.warning}
               onPress={onNext}
               testID="quiz-next"
             />
@@ -417,23 +427,51 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     marginTop: Spacing.three,
   },
-  explanation: {
-    marginTop: Spacing.four,
-    borderWidth: 1,
-    gap: Spacing.two,
+  panel: {
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.four,
+    borderTopWidth: 2,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    alignItems: 'center',
   },
-  explanationHeader: {
+  panelColumn: {
+    gap: Spacing.three,
+  },
+  verdictRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  verdictText: {
+    flex: 1,
+    gap: Spacing.one,
+  },
+  verdictTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
   },
-  explanationBody: {
-    marginTop: Spacing.one,
-  },
-  footer: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-    borderTopWidth: StyleSheet.hairlineWidth,
+  heartLost: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 2,
+  },
+  heartLostArt: {
+    width: 20,
+    height: 20,
+  },
+  panelMascot: {
+    width: 76,
+    height: 76,
+    marginTop: -Spacing.six,
+  },
+  /** Long explanations scroll inside the panel, so Continue never leaves the screen. */
+  explanationScroll: {
+    maxHeight: 210,
+    flexGrow: 0,
+  },
+  explanationContent: {
+    gap: Spacing.two,
   },
 });
