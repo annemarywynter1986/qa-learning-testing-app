@@ -32,10 +32,14 @@ export function Screen({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
-  const webTabBarOffset = Platform.OS === 'web' && bottomInset > 0 ? WEB_TAB_BAR_HEIGHT : 0;
+  const isTab = bottomInset > 0;
+  const webTabBarOffset = Platform.OS === 'web' && isTab ? WEB_TAB_BAR_HEIGHT : 0;
+  // iOS native tabs already lay their screens out below the status bar, so
+  // adding the top inset again leaves a status-bar-sized gap above the content.
+  const topInset = Platform.OS === 'ios' && isTab ? 0 : insets.top;
 
   const padding = {
-    paddingTop: insets.top + Spacing.four + webTabBarOffset,
+    paddingTop: topInset + Spacing.four + webTabBarOffset,
     paddingBottom: insets.bottom + bottomInset + Spacing.six,
     paddingLeft: Math.max(insets.left, Spacing.four),
     paddingRight: Math.max(insets.right, Spacing.four),
