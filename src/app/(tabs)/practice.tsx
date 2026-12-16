@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -8,7 +9,8 @@ import { Icon } from '@/components/icon';
 import { withAlpha } from '@/components/pill';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
+import { Mascot } from '@/constants/art';
+import { BottomTabInset, Spacing } from '@/constants/theme';
 import { CATEGORIES, countFor, MIXED_QUIZ_LENGTH } from '@/data';
 import { useTheme } from '@/hooks/use-theme';
 import { useProgress } from '@/store/progress-provider';
@@ -48,11 +50,9 @@ export default function PracticeScreen() {
             ? 'Nothing in your deck yet.'
             : `${deckSize} questions waiting to be drilled.`
         }
-        style={[styles.card, { borderColor: withAlpha(theme.tint, 0.35) }]}>
+        style={[styles.card, { borderColor: withAlpha(theme.tint, 0.35), backgroundColor: withAlpha(theme.tint, 0.07) }]}>
         <View style={styles.cardRow}>
-          <View style={[styles.cardIcon, { backgroundColor: withAlpha(theme.tint, 0.14) }]}>
-            <Icon name="arrow.counterclockwise" size={22} color={theme.tint} />
-          </View>
+          <Image source={Mascot.magnifier} style={styles.cardArt} contentFit="contain" accessible={false} />
           <View style={styles.cardText}>
             <ThemedText variant="heading">Practise mistakes</ThemedText>
             <ThemedText variant="caption" themeColor="textSecondary" testID="practice-deck-size">
@@ -70,11 +70,9 @@ export default function PracticeScreen() {
         testID="start-mixed-quiz"
         accessibilityLabel="Start a timed challenge"
         accessibilityHint={`${MIXED_QUIZ_LENGTH} questions against the clock, drawn from every category.`}
-        style={[styles.card, styles.spaced, { borderColor: withAlpha(theme.warning, 0.35) }]}>
+        style={[styles.card, styles.spaced, { borderColor: withAlpha(theme.xp, 0.4), backgroundColor: withAlpha(theme.xp, 0.07) }]}>
         <View style={styles.cardRow}>
-          <View style={[styles.cardIcon, { backgroundColor: withAlpha(theme.warning, 0.14) }]}>
-            <Icon name="timer" size={22} color={theme.warning} />
-          </View>
+          <Image source={Mascot.stopwatch} style={styles.cardArt} contentFit="contain" accessible={false} />
           <View style={styles.cardText}>
             <ThemedText variant="heading">Timed challenge</ThemedText>
             <ThemedText variant="caption" themeColor="textSecondary">
@@ -123,13 +121,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
   },
-  cardIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
+  cardArt: {
+    width: 76,
+    height: 76,
+    marginVertical: -Spacing.two,
   },
   cardText: {
     flex: 1,
@@ -141,6 +136,8 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   list: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.three,
   },
 });

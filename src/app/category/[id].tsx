@@ -1,7 +1,7 @@
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { SFSymbol } from 'sf-symbols-typescript';
 
 import { Button } from '@/components/button';
 import { PressableCard } from '@/components/card';
@@ -10,6 +10,7 @@ import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
+import { UnitBadge } from '@/constants/art';
 import { Radius, Spacing } from '@/constants/theme';
 import {
   CATEGORY_BY_ID,
@@ -22,13 +23,14 @@ import {
   type Difficulty,
 } from '@/data';
 import { useAccent, useTheme } from '@/hooks/use-theme';
-import { bestScoreFor } from '@/store/progress-state';
+import { accuracyByCategory, bestScoreFor } from '@/store/progress-state';
 import { useProgress } from '@/store/progress-provider';
 
-const LEVEL_ICON: Record<Difficulty, SFSymbol> = {
-  easy: 'star.fill',
-  medium: 'flame.fill',
-  hard: 'bolt.fill',
+/** How many of the three difficulty bars a level fills. */
+const LEVEL_BARS: Record<Difficulty, number> = {
+  easy: 1,
+  medium: 2,
+  hard: 3,
 };
 
 export default function CategoryScreen() {
@@ -53,6 +55,7 @@ export default function CategoryScreen() {
 
   const accent = resolveAccent(category.accent);
   const total = countFor(category.id);
+  const accuracy = accuracyByCategory(progress)[category.id];
 
   return (
     <Screen>
@@ -68,13 +71,20 @@ export default function CategoryScreen() {
         </ThemedText>
       </Pressable>
 
-      <View style={styles.header}>
-        <View style={[styles.icon, { backgroundColor: withAlpha(accent, 0.14) }]}>
-          <Icon name={category.symbol} size={28} color={accent} />
-        </View>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: withAlpha(accent, 0.1), borderColor: withAlpha(accent, 0.3) },
+        ]}>
+        <Image source={UnitBadge[category.id]} style={styles.badge} contentFit="contain" />
         <ThemedText variant="title">{category.name}</ThemedText>
         <ThemedText variant="body" themeColor="textSecondary">
           {category.blurb}
+        </ThemedText>
+        <ThemedText variant="captionStrong" color={accent} style={styles.tabular}>
+          {accuracy.ratio === null
+            ? `${total} questions · not started`
+            : `${Math.round(accuracy.ratio * 100)}% correct · ${accuracy.seen} answered`}
         </ThemedText>
       </View>
 
@@ -98,8 +108,20 @@ export default function CategoryScreen() {
               accessibilityLabel={`${DIFFICULTY_LABELS[difficulty]} level`}
               accessibilityHint={`${count} questions, ${SECONDS_BY_DIFFICULTY[difficulty]} seconds each.`}>
               <View style={styles.levelRow}>
-                <View style={[styles.levelIcon, { backgroundColor: withAlpha(accent, 0.14) }]}>
-                  <Icon name={LEVEL_ICON[difficulty]} size={16} color={accent} />
+                <View style={styles.levelBars} accessible={false}>
+                  {[1, 2, 3].map((bar) => (
+                    <View
+                      key={bar}
+                      style={[
+                        styles.levelBar,
+                        { height: 8 + bar * 6 },
+                        {
+                          backgroundColor:
+                            bar <= LEVEL_BARS[difficulty] ? accent : withAlpha(theme.textTertiary, 0.25),
+                        },
+                      ]}
+                    />
+                  ))}
                 </View>
                 <View style={styles.levelText}>
                   <ThemedText variant="bodyStrong">{DIFFICULTY_LABELS[difficulty]}</ThemedText>
@@ -134,7 +156,6 @@ export default function CategoryScreen() {
         <Button
           label={`Take all ${total} questions`}
           icon="arrow.right"
-          color={accent}
           onPress={() => router.push(`/quiz?category=${category.id}&difficulty=all`)}
           testID="level-all"
         />
@@ -164,15 +185,18 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     marginTop: Spacing.three,
     marginBottom: Spacing.six,
-  },
-  icon: {
-    width: 56,
-    height: 56,
-    borderRadius: Radius.lg,
+    padding: Spacing.five,
+    borderRadius: Radius.xl,
     borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.two,
+    borderWidth: 1,
+  },
+  badge: {
+    width: 64,
+    height: 64,
+    marginBottom: Spacing.one,
+  },
+  tabular: {
+    fontVariant: ['tabular-nums'],
   },
   levels: {
     gap: Spacing.three,
@@ -182,13 +206,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
   },
-  levelIcon: {
+  levelBars: {
     width: 38,
     height: 38,
-    borderRadius: Radius.sm,
-    borderCurve: 'continuous',
-    alignItems: 'center',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
     justifyContent: 'center',
+    gap: 3,
+    paddingBottom: 6,
+  },
+  levelBar: {
+    width: 7,
+    borderRadius: 2,
   },
   levelText: {
     flex: 1,

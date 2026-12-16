@@ -1,13 +1,13 @@
+import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
 import { PressableCard } from '@/components/card';
-import { withAlpha } from '@/components/pill';
 import { ProgressBar } from '@/components/progress-bar';
-import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { UnitBadge } from '@/constants/art';
+import { Spacing } from '@/constants/theme';
 import type { Category } from '@/data';
-import { useAccent, useTheme } from '@/hooks/use-theme';
+import { useAccent } from '@/hooks/use-theme';
 import type { Accuracy } from '@/store/progress-state';
 
 type CategoryCardProps = {
@@ -17,13 +17,16 @@ type CategoryCardProps = {
   onPress: () => void;
 };
 
+/**
+ * One testing type in the free-play grid: its badge, its name, and how well
+ * you have done on it so far. Sized to sit two to a row.
+ */
 export function CategoryCard({
   category,
   questionCount,
   accuracy,
   onPress,
 }: CategoryCardProps) {
-  const theme = useTheme();
   const resolveAccent = useAccent();
   const accent = resolveAccent(category.accent);
 
@@ -39,21 +42,13 @@ export function CategoryCard({
         hasHistory
           ? `${questionCount} questions. Your accuracy so far is ${percent} percent.`
           : `${questionCount} questions. Not attempted yet.`
-      }>
-      <View style={styles.row}>
-        <View style={[styles.iconWell, { backgroundColor: withAlpha(accent, 0.14) }]}>
-          <Icon name={category.symbol} size={22} color={accent} />
-        </View>
+      }
+      style={styles.card}>
+      <Image source={UnitBadge[category.id]} style={styles.badge} contentFit="contain" />
 
-        <View style={styles.text}>
-          <ThemedText variant="bodyStrong">{category.name}</ThemedText>
-          <ThemedText variant="caption" themeColor="textSecondary" style={styles.blurb}>
-            {category.blurb}
-          </ThemedText>
-        </View>
-
-        <Icon name="chevron.right" size={14} color={theme.textTertiary} />
-      </View>
+      <ThemedText variant="bodyStrong" numberOfLines={2} style={styles.name}>
+        {category.name}
+      </ThemedText>
 
       <View style={styles.footer}>
         <ProgressBar
@@ -64,9 +59,7 @@ export function CategoryCard({
           label={`${category.name} accuracy`}
         />
         <ThemedText variant="caption" themeColor="textTertiary" style={styles.meta}>
-          {hasHistory
-            ? `${percent}% correct · ${accuracy.seen} answered`
-            : `${questionCount} questions · not started`}
+          {hasHistory ? `${percent}% · ${accuracy.seen} answered` : `${questionCount} Qs · not started`}
         </ThemedText>
       </View>
     </PressableCard>
@@ -74,30 +67,22 @@ export function CategoryCard({
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
+  card: {
+    // Two to a row: the grid's gap is Spacing.three, so each takes just under half.
+    flexBasis: '47%',
+    flexGrow: 1,
+    gap: Spacing.two,
   },
-  iconWell: {
+  badge: {
     width: 44,
     height: 44,
-    borderRadius: Radius.md,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  text: {
-    flex: 1,
-    gap: 1,
-  },
-  blurb: {
-    // The blurb is secondary; let it wrap rather than truncate.
-    flexShrink: 1,
+  name: {
+    // Two-line names ("Acceptance & UAT") keep every tile the same height.
+    minHeight: 46,
   },
   footer: {
-    marginTop: Spacing.three,
-    gap: Spacing.two - 2,
+    gap: Spacing.one + 2,
   },
   meta: {
     fontVariant: ['tabular-nums'],
