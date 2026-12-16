@@ -6,6 +6,37 @@ lesson — and every question explains *why* the answer is right.
 
 Built with Expo (SDK 57) / React Native, TypeScript, and Expo Router.
 
+**Tested at three layers:** 158 unit tests (Jest), 64 end-to-end specs on the web
+target (Playwright), and 17 native iOS specs (Appium / XCUITest) — all passing on
+an iPhone 17 Pro simulator, iOS 26.5.
+
+<p align="center">
+  <img src="docs/screenshots/demo.gif" width="300" alt="Playing a lesson: a correct answer, a miss with its explanation, the missed question asked again, and the lesson completing">
+</p>
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/learn.jpg" width="220" alt="Learn tab: hearts, streak, XP and crowns, the daily goal, and the learning path">
+  <img src="docs/screenshots/wrong-answer.jpg" width="220" alt="A wrong answer: the correct choice, the explanation, and a heart spent">
+  <img src="docs/screenshots/lesson-complete.jpg" width="220" alt="Lesson complete: XP earned, first-try accuracy, hearts left and a crown">
+</p>
+<p align="center">
+  <img src="docs/screenshots/practice.jpg" width="220" alt="Practice tab: the mistakes deck, the timed challenge, and free play by type">
+  <img src="docs/screenshots/scores.jpg" width="220" alt="Scores tab: the local leaderboard podium">
+  <img src="docs/screenshots/profile.jpg" width="220" alt="Profile tab: streak, total XP, crowns, lessons cleared and hearts">
+</p>
+
+**Dark mode**
+
+<p align="center">
+  <img src="docs/screenshots/learn-dark.jpg" width="220" alt="Learn tab in dark mode">
+  <img src="docs/screenshots/wrong-answer-dark.jpg" width="220" alt="A wrong answer in dark mode">
+  <img src="docs/screenshots/profile-dark.jpg" width="220" alt="Profile tab in dark mode">
+</p>
+
+Captured from the native iOS build in the simulator, driven by Appium.
+
 ## What's in it
 
 ### The learning path
@@ -175,14 +206,26 @@ above first.
 npm run ios:pods
 npm run ios:build:sim
 npm run appium            # leave running in another terminal
-npm run test:ios
+npm run test:ios          # 17 specs
 ```
 
 `testID` in React Native becomes the iOS accessibility identifier, so the Appium
 specs address elements by the same names the Playwright specs use.
 
-Override the target device with `IOS_DEVICE="iPhone 15 Pro"`, or point at a
-prebuilt artefact with `APP_PATH=/path/to/QATestingQuiz.app`.
+Verified with Xcode 26.6 on an iPhone 17 Pro simulator (iOS 26.5), the default
+target. Override it with `IOS_DEVICE="iPhone Air"`, or point at a prebuilt
+artefact with `APP_PATH=/path/to/QATestingQuiz.app`.
+
+Notes from running on iOS 26, where the native UI behaves differently from what
+a web-first spec expects:
+
+- The tab buttons sit one level deeper under the tab bar, so they are matched at
+  any depth rather than as direct children.
+- A view taller than the screen is reported as not visible even when it plainly
+  is (the answer panel with a long explanation, tiles below the fold), so those
+  waits check that the element exists rather than that it is displayed.
+- Taps made during an animation — a question fading in, a modal closing — can
+  be dropped, so the helpers confirm each tap took effect and retry if not.
 
 ### Everything at once
 

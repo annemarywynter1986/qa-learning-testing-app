@@ -6,7 +6,7 @@ export const BUNDLE_ID = 'com.annemarywynter.qatestingquiz';
 export const APP_NAME = 'QATestingQuiz';
 
 /** Simulator to run against. Override with IOS_DEVICE / IOS_VERSION. */
-export const DEVICE_NAME = process.env.IOS_DEVICE ?? 'iPhone 16 Pro';
+export const DEVICE_NAME = process.env.IOS_DEVICE ?? 'iPhone 17 Pro';
 export const PLATFORM_VERSION = process.env.IOS_VERSION;
 
 export const APPIUM_PORT = Number(process.env.APPIUM_PORT ?? 4723);
