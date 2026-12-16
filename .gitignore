@@ -50,3 +50,7 @@ example
 
 # Appium / native build output
 /ios/build/
+
+# Design working files: full-size image masters, references and screenshots (~60 MB).
+# The app ships resized copies from assets/images.
+/design/

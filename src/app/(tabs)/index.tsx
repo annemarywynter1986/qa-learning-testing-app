@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -10,10 +11,12 @@ import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { StatusBarRow, StatusChip } from '@/components/status-bar-row';
 import { ThemedText } from '@/components/themed-text';
+import { NODE_COLUMN, UnitRow, type UnitState } from '@/components/unit-row';
+import { BANNER_ASPECT, GameIcon, Mascot, SectionBanner, UnitBadge } from '@/constants/art';
 import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
-import { MAX_CROWNS, SECTIONS, type Lesson, type Unit } from '@/data';
+import { MAX_CROWNS, SECTIONS, UNIT_BY_ID, type CategoryId, type Lesson, type Section, type Unit } from '@/data';
 import { useNow } from '@/hooks/use-now';
-import { useAccent, useTheme } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useProgress } from '@/store/progress-provider';
 import {
   crownsFor,
@@ -24,6 +27,7 @@ import {
   isLessonUnlocked,
   msUntilNextHeart,
   nextLesson,
+  totalCrowns,
   unitProgress,
   type Progress,
 } from '@/store/progress-state';
@@ -31,21 +35,17 @@ import {
 /** How long a "locked" explanation stays on screen. */
 const HINT_MS = 2600;
 
-/**
- * Horizontal offsets the path cycles through, in points. Enough of a snake to
- * read as a path rather than a list, without pushing a node off a narrow phone.
- */
-const SNAKE = [0, 52, 0, -52];
-
-/** Position of each unit on the path, so "Unit 7" means the same everywhere. */
-const UNIT_POSITION = new Map(
-  SECTIONS.flatMap((section) => section.units.map((unit) => [unit.id, unit.position] as const))
-);
-
 const statusFor = (progress: Progress, lesson: Lesson): NodeStatus => {
   if (crownsFor(progress, lesson.id) >= MAX_CROWNS) return 'gilded';
   if (!isLessonUnlocked(progress, lesson.id)) return 'locked';
   return isLessonComplete(progress, lesson.id) ? 'complete' : 'current';
+};
+
+const unitStateFor = (progress: Progress, unit: Unit, upcoming: Lesson | null): UnitState => {
+  const stats = unitProgress(progress, unit.lessons);
+  if (stats.lessonsComplete === stats.lessonCount) return 'done';
+  if (upcoming?.unitId === unit.id) return 'current';
+  return isLessonUnlocked(progress, unit.lessons[0].id) ? 'open' : 'locked';
 };
 
 export default function PathScreen() {
@@ -55,6 +55,11 @@ export default function PathScreen() {
   const { progress } = useProgress();
 
   const [hint, setHint] = useState<string | null>(null);
+  /**
+   * Units the learner opened or closed by hand. Anything not listed follows the
+   * default: only the unit holding the next lesson is open.
+   */
+  const [toggled, setToggled] = useState<Partial<Record<CategoryId, boolean>>>({});
 
   useEffect(() => {
     if (hint === null) return;
@@ -66,6 +71,7 @@ export default function PathScreen() {
   const refillMs = msUntilNextHeart(progress, now);
   const streak = effectiveStreak(progress, now);
   const today = dailyXp(progress, now);
+  const crowns = totalCrowns(progress);
   const upcoming = nextLesson(progress);
 
   const onNodePress = useCallback(
@@ -87,21 +93,26 @@ export default function PathScreen() {
     [progress, hearts, refillMs, router]
   );
 
+  const isExpanded = (unit: Unit) => toggled[unit.id] ?? unit.id === upcoming?.unitId;
+
+  const onUnitPress = useCallback(
+    (unit: Unit, state: UnitState, expanded: boolean) => {
+      if (state === 'locked') {
+        setHint(`Finish Unit ${unit.position - 1} to unlock ${unit.category.name}.`);
+        return;
+      }
+      setToggled((current) => ({ ...current, [unit.id]: !expanded }));
+    },
+    []
+  );
+
   return (
     <>
       <Screen bottomInset={BottomTabInset}>
         <View style={styles.header}>
           <StatusBarRow>
             <StatusChip
-              icon="flame.fill"
-              value={`${streak}`}
-              color={theme.streak}
-              spent={streak === 0}
-              label={`${streak} day streak`}
-              testID="chip-streak"
-            />
-            <StatusChip
-              icon="heart.fill"
+              art={GameIcon.heart}
               value={`${hearts}`}
               color={theme.heart}
               spent={hearts === 0}
@@ -109,88 +120,96 @@ export default function PathScreen() {
               testID="chip-hearts"
             />
             <StatusChip
-              icon="bolt.fill"
+              art={GameIcon.flame}
+              value={`${streak}`}
+              color={theme.streak}
+              spent={streak === 0}
+              label={`${streak} day streak`}
+              testID="chip-streak"
+            />
+            <StatusChip
+              art={GameIcon.xp}
               value={`${progress.xp}`}
               color={theme.xp}
               label={`${progress.xp} total XP`}
               testID="chip-xp"
             />
+            <StatusChip
+              art={GameIcon.crown}
+              value={`${crowns}`}
+              color={theme.xp}
+              label={`${crowns} crowns`}
+              testID="chip-crowns"
+            />
           </StatusBarRow>
 
-          <View style={styles.goal}>
-            <View style={styles.goalRow}>
+          <Surface style={styles.goal}>
+            <Image source={GameIcon.target} style={styles.goalArt} contentFit="contain" />
+            <View style={styles.goalText}>
               <ThemedText variant="captionStrong" themeColor="textSecondary">
                 Daily goal
               </ThemedText>
-              <ThemedText variant="caption" themeColor="textTertiary" testID="daily-goal">
+              <ThemedText variant="bodyStrong" style={styles.tabular} testID="daily-goal">
                 {Math.min(today, progress.dailyGoal)} / {progress.dailyGoal} XP
               </ThemedText>
             </View>
-            <ProgressBar
-              value={progress.dailyGoal === 0 ? 1 : today / progress.dailyGoal}
-              color={theme.xp}
-              height={10}
-              label="Daily goal progress"
-            />
-          </View>
-        </View>
+            <View style={styles.goalBar}>
+              <ProgressBar
+                value={progress.dailyGoal === 0 ? 1 : today / progress.dailyGoal}
+                color={theme.brandBright}
+                height={12}
+                label="Daily goal progress"
+              />
+            </View>
+          </Surface>
 
-        {upcoming ? (
-          <PressableCard
-            onPress={() => onNodePress(upcoming)}
-            testID="continue-lesson"
-            accessibilityLabel={`Continue: ${upcoming.title}`}
-            accessibilityHint="Opens the next lesson on your path"
-            style={[styles.hero, { borderColor: withAlpha(theme.tint, 0.35) }]}>
-            <View style={styles.heroRow}>
-              <View style={[styles.heroIcon, { backgroundColor: withAlpha(theme.tint, 0.14) }]}>
-                <Icon name="play.fill" size={20} color={theme.tint} />
-              </View>
-              <View style={styles.heroText}>
+          {upcoming ? (
+            <PressableCard
+              onPress={() => onNodePress(upcoming)}
+              testID="continue-lesson"
+              accessibilityLabel={`Continue: ${upcoming.title}`}
+              accessibilityHint="Opens the next lesson on your path"
+              style={[styles.upNext, { borderColor: withAlpha(theme.tint, 0.35), backgroundColor: withAlpha(theme.tint, 0.06) }]}>
+              <Image source={UnitBadge[upcoming.unitId]} style={styles.upNextBadge} contentFit="contain" />
+              <View style={styles.upNextText}>
                 <ThemedText variant="overline" themeColor="textTertiary">
                   Up next
                 </ThemedText>
                 <ThemedText variant="heading">{upcoming.title}</ThemedText>
-                <ThemedText variant="caption" themeColor="textSecondary">
-                  Unit {UNIT_POSITION.get(upcoming.unitId) ?? 1} · {upcoming.length} question
-                  {upcoming.length === 1 ? '' : 's'} · +{upcoming.xp} XP
+                <ThemedText variant="caption" themeColor="textSecondary" numberOfLines={1}>
+                  {UNIT_BY_ID[upcoming.unitId].category.name} · +{upcoming.xp} XP
                 </ThemedText>
               </View>
-              <Icon name="chevron.right" size={14} color={theme.textTertiary} />
-            </View>
-          </PressableCard>
-        ) : (
-          <Surface style={[styles.hero, { borderColor: withAlpha(theme.xp, 0.4) }]}>
-            <View style={styles.heroRow}>
-              <View style={[styles.heroIcon, { backgroundColor: withAlpha(theme.xp, 0.14) }]}>
-                <Icon name="crown.fill" size={20} color={theme.xp} />
+              <View style={[styles.startButton, { backgroundColor: theme.tint, boxShadow: `0 3px 0 ${theme.tintPressed}` }]}>
+                <ThemedText variant="bodyStrong" color={theme.textOnAccent}>
+                  Start
+                </ThemedText>
+                <Icon name="arrow.right" size={13} color={theme.textOnAccent} />
               </View>
-              <View style={styles.heroText}>
+            </PressableCard>
+          ) : (
+            <Surface style={[styles.upNext, { borderColor: withAlpha(theme.xp, 0.4) }]}>
+              <Image source={GameIcon.crown} style={styles.upNextBadge} contentFit="contain" />
+              <View style={styles.upNextText}>
                 <ThemedText variant="heading">Path complete</ThemedText>
                 <ThemedText variant="caption" themeColor="textSecondary">
-                  Every lesson cleared. Replay any node to push its crown level.
+                  Every lesson cleared. Replay any lesson to push its crown level.
                 </ThemedText>
               </View>
-            </View>
-          </Surface>
-        )}
+            </Surface>
+          )}
+        </View>
 
         {SECTIONS.map((section) => (
-          <View key={section.id} style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <ThemedText variant="overline" themeColor="textTertiary">
-                Section {section.id}
-              </ThemedText>
-              <ThemedText variant="title">{section.title}</ThemedText>
-              <ThemedText variant="caption" themeColor="textSecondary">
-                {section.blurb}
-              </ThemedText>
-            </View>
-
-            {section.units.map((unit) => (
-              <UnitBlock key={unit.id} unit={unit} onNodePress={onNodePress} />
-            ))}
-          </View>
+          <SectionBlock
+            key={section.id}
+            section={section}
+            progress={progress}
+            upcoming={upcoming}
+            isExpanded={isExpanded}
+            onUnitPress={onUnitPress}
+            onNodePress={onNodePress}
+          />
         ))}
       </Screen>
 
@@ -207,163 +226,199 @@ export default function PathScreen() {
   );
 }
 
-function UnitBlock({
-  unit,
+function SectionBlock({
+  section,
+  progress,
+  upcoming,
+  isExpanded,
+  onUnitPress,
   onNodePress,
 }: {
-  unit: Unit;
+  section: Section;
+  progress: Progress;
+  upcoming: Lesson | null;
+  isExpanded: (unit: Unit) => boolean;
+  onUnitPress: (unit: Unit, state: UnitState, expanded: boolean) => void;
   onNodePress: (lesson: Lesson) => void;
 }) {
   const theme = useTheme();
-  const resolveAccent = useAccent();
-  const { progress } = useProgress();
-
-  const accent = resolveAccent(unit.category.accent);
-  const stats = unitProgress(progress, unit.lessons);
 
   return (
-    <View style={styles.unit} testID={`unit-${unit.id}`}>
-      {/* The banner is a neutral card carrying the category colour as a chip and
-          a leading rule, rather than a full colour-flood. With twelve accents,
-          flooding meant every screen took a different identity and the brand
-          had none; this way the teal nodes stay the loudest thing on the path. */}
-      <Surface style={styles.unitBanner}>
-        <View style={[styles.unitRule, { backgroundColor: accent }]} />
-
-        <View style={styles.unitBannerRow}>
-          <View style={[styles.unitIcon, { backgroundColor: withAlpha(accent, 0.14) }]}>
-            <Icon name={unit.category.symbol} size={20} color={accent} />
-          </View>
-
-          <View style={styles.unitBannerText}>
-            <ThemedText variant="overline" color={accent}>
-              Unit {unit.position}
-            </ThemedText>
-            <ThemedText variant="heading">{unit.category.name}</ThemedText>
-            <ThemedText variant="caption" themeColor="textSecondary">
-              {unit.category.blurb}
-            </ThemedText>
-
-            <View style={styles.unitCrowns}>
-              <Icon
-                name={stats.isGilded ? 'crown.fill' : 'crown'}
-                size={13}
-                color={stats.isGilded ? theme.xp : theme.textTertiary}
-              />
-              <ThemedText
-                variant="captionStrong"
-                themeColor={stats.isGilded ? 'text' : 'textTertiary'}>
-                {stats.crowns} / {stats.maxCrowns}
-              </ThemedText>
-            </View>
-          </View>
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <Image
+          source={SectionBanner[section.id]}
+          style={styles.banner}
+          contentFit="cover"
+          accessibilityIgnoresInvertColors
+        />
+        <View style={styles.sectionTitle}>
+          <ThemedText variant="overline" color={theme.tint}>
+            Section {section.id}
+          </ThemedText>
+          <ThemedText variant="title">{section.title}</ThemedText>
+          <ThemedText variant="caption" themeColor="textSecondary">
+            {section.blurb}
+          </ThemedText>
         </View>
-      </Surface>
+      </View>
 
-      <View style={styles.nodes}>
-        {unit.lessons.map((lesson, index) => (
-          <View
-            key={lesson.id}
-            style={[styles.nodeSlot, { transform: [{ translateX: SNAKE[index % SNAKE.length] }] }]}>
-            <LessonNode
-              lesson={lesson}
-              status={statusFor(progress, lesson)}
-              crowns={crownsFor(progress, lesson.id)}
-              accent={theme.tint}
-              onPress={() => onNodePress(lesson)}
-            />
-          </View>
-        ))}
+      <View style={styles.units}>
+        {/* The trail: one line down the badge column, behind every unit. */}
+        <View
+          style={[styles.trail, { backgroundColor: withAlpha(theme.textTertiary, 0.22) }]}
+          pointerEvents="none"
+        />
+
+        {section.units.map((unit) => {
+          const state = unitStateFor(progress, unit, upcoming);
+          const expanded = state !== 'locked' && isExpanded(unit);
+          return (
+            <View key={unit.id} style={styles.unit} testID={`unit-${unit.id}`}>
+              <UnitRow
+                unit={unit}
+                state={state}
+                stats={unitProgress(progress, unit.lessons)}
+                expanded={expanded}
+                onPress={() => onUnitPress(unit, state, expanded)}
+              />
+
+              {expanded ? (
+                <View style={styles.lessons}>
+                  <View style={styles.lessonRow}>
+                    <View
+                      style={[styles.lessonLine, { backgroundColor: withAlpha(theme.textTertiary, 0.25) }]}
+                      pointerEvents="none"
+                    />
+                    {unit.lessons.map((lesson) => (
+                      <LessonNode
+                        key={lesson.id}
+                        lesson={lesson}
+                        status={statusFor(progress, lesson)}
+                        crowns={crownsFor(progress, lesson.id)}
+                        isNext={lesson.id === upcoming?.id}
+                        onPress={() => onNodePress(lesson)}
+                      />
+                    ))}
+                  </View>
+
+                  {state === 'current' ? (
+                    <Image
+                      source={Mascot.sitting}
+                      style={styles.mascot}
+                      contentFit="contain"
+                      accessible={false}
+                    />
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
       </View>
     </View>
   );
 }
 
+const NODE_FACE = 52;
+
 const styles = StyleSheet.create({
   header: {
-    gap: Spacing.four,
-    marginBottom: Spacing.five,
+    gap: Spacing.three,
+  },
+  tabular: {
+    fontVariant: ['tabular-nums'],
   },
   goal: {
-    gap: Spacing.two,
-  },
-  goalRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  hero: {
-    borderWidth: 1,
-  },
-  heroRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
+    paddingVertical: Spacing.three,
   },
-  heroIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    borderCurve: 'continuous',
+  goalArt: {
+    width: 40,
+    height: 40,
+  },
+  goalText: {
+    gap: 0,
+  },
+  goalBar: {
+    flex: 1,
+  },
+  upNext: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: Spacing.three,
+    borderWidth: 1.5,
   },
-  heroText: {
+  upNextBadge: {
+    width: 46,
+    height: 46,
+  },
+  upNextText: {
     flex: 1,
     gap: 1,
+  },
+  startButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one + 2,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.two + 2,
+    borderRadius: Radius.md,
+    borderCurve: 'continuous',
   },
   section: {
     marginTop: Spacing.seven,
     gap: Spacing.five,
   },
   sectionHeader: {
+    gap: Spacing.three,
+  },
+  banner: {
+    width: '100%',
+    aspectRatio: BANNER_ASPECT,
+    borderRadius: Radius.lg,
+  },
+  sectionTitle: {
     gap: Spacing.one,
   },
-  unit: {
+  units: {
     gap: Spacing.four,
   },
-  unitBanner: {
-    gap: Spacing.three,
-    overflow: 'hidden',
-  },
-  /** Full-bleed colour rule down the leading edge of the card. */
-  unitRule: {
+  trail: {
     position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 5,
+    left: NODE_COLUMN / 2 - 2,
+    top: Spacing.five,
+    bottom: Spacing.five,
+    width: 4,
+    borderRadius: 2,
   },
-  unitBannerRow: {
+  unit: {
+    gap: Spacing.two,
+  },
+  lessons: {
+    marginLeft: NODE_COLUMN + Spacing.three,
+  },
+  lessonRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: Spacing.three,
   },
-  unitIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: Radius.md,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
+  /** Joins the four lesson nodes through their centres. */
+  lessonLine: {
+    position: 'absolute',
+    left: '12.5%',
+    right: '12.5%',
+    // START bubble space + half a node + the node's 3D shelf.
+    top: 30 + NODE_FACE / 2,
+    height: 4,
+    borderRadius: 2,
   },
-  unitBannerText: {
-    flex: 1,
-    gap: 1,
-  },
-  unitCrowns: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one + 1,
-    alignSelf: 'flex-start',
-    marginTop: Spacing.two,
-  },
-  nodes: {
-    alignItems: 'center',
-    gap: Spacing.four,
-  },
-  nodeSlot: {
-    alignItems: 'center',
+  mascot: {
+    width: 104,
+    height: 104,
+    alignSelf: 'flex-end',
+    marginTop: -Spacing.two,
   },
   hintWrap: {
     position: 'absolute',

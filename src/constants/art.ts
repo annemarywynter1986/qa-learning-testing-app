@@ -1,0 +1,66 @@
+/**
+ * The app's illustrations: the bug mascot, the game icons, a badge per unit and a
+ * banner per section.
+ *
+ * Masters live in `design/assets` (full size, as generated). These are the
+ * shipped copies, resized to the largest size each is drawn at and stored as
+ * WebP with transparency, so the whole set stays around 1.4 MB.
+ */
+
+import type { CategoryId } from '@/data';
+
+export const Mascot = {
+  sitting: require('../../assets/images/mascot/sitting.webp'),
+  wave: require('../../assets/images/mascot/wave.webp'),
+  celebrate: require('../../assets/images/mascot/celebrate.webp'),
+  correct: require('../../assets/images/mascot/correct.webp'),
+  encourage: require('../../assets/images/mascot/encourage.webp'),
+  sleepy: require('../../assets/images/mascot/sleepy.webp'),
+  magnifier: require('../../assets/images/mascot/magnifier.webp'),
+  stopwatch: require('../../assets/images/mascot/stopwatch.webp'),
+  star: require('../../assets/images/mascot/star.webp'),
+  trophy: require('../../assets/images/mascot/trophy.webp'),
+  flame: require('../../assets/images/mascot/flame.webp'),
+} as const;
+
+export const GameIcon = {
+  heart: require('../../assets/images/icons/heart.webp'),
+  heartBroken: require('../../assets/images/icons/heart-broken.webp'),
+  heartEmpty: require('../../assets/images/icons/heart-empty.webp'),
+  flame: require('../../assets/images/icons/flame.webp'),
+  xp: require('../../assets/images/icons/xp.webp'),
+  crown: require('../../assets/images/icons/crown.webp'),
+  target: require('../../assets/images/icons/target.webp'),
+  stopwatch: require('../../assets/images/icons/stopwatch.webp'),
+  trophy: require('../../assets/images/icons/trophy.webp'),
+  lightbulb: require('../../assets/images/icons/lightbulb.webp'),
+  medalGold: require('../../assets/images/icons/medal-gold.webp'),
+  medalSilver: require('../../assets/images/icons/medal-silver.webp'),
+  medalBronze: require('../../assets/images/icons/medal-bronze.webp'),
+} as const;
+
+export const UnitBadge: Record<CategoryId, number> = {
+  smoke: require('../../assets/images/units/smoke.webp'),
+  functional: require('../../assets/images/units/functional.webp'),
+  regression: require('../../assets/images/units/regression.webp'),
+  integration: require('../../assets/images/units/integration.webp'),
+  e2e: require('../../assets/images/units/e2e.webp'),
+  api: require('../../assets/images/units/api.webp'),
+  exploratory: require('../../assets/images/units/exploratory.webp'),
+  uat: require('../../assets/images/units/uat.webp'),
+  performance: require('../../assets/images/units/performance.webp'),
+  accessibility: require('../../assets/images/units/accessibility.webp'),
+  security: require('../../assets/images/units/security.webp'),
+  triage: require('../../assets/images/units/triage.webp'),
+};
+
+/** Keyed by section id (1-4). Each is a 3:1 scene with no text in it. */
+export const SectionBanner: Record<number, number> = {
+  1: require('../../assets/images/banners/1-core-checks.webp'),
+  2: require('../../assets/images/banners/2-under-the-hood.webp'),
+  3: require('../../assets/images/banners/3-real-users.webp'),
+  4: require('../../assets/images/banners/4-hard-parts.webp'),
+};
+
+/** Width / height of the section banners. */
+export const BANNER_ASPECT = 3;

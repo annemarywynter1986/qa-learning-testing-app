@@ -1,15 +1,16 @@
+import { Image, type ImageSource } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
-import type { SFSymbol } from 'sf-symbols-typescript';
 
-import { Icon } from '@/components/icon';
 import { withAlpha } from '@/components/pill';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type StatusChipProps = {
-  icon: SFSymbol;
+  /** One of the game icons from `@/constants/art`. */
+  art: ImageSource | number;
   value: string;
+  /** Tints the chip's outline so each counter keeps its own colour. */
   color: string;
   /** Dims the chip when the thing it counts has run out. */
   spent?: boolean;
@@ -17,19 +18,29 @@ type StatusChipProps = {
   testID?: string;
 };
 
-/** One counter in the header strip: streak, hearts, or XP. */
-export function StatusChip({ icon, value, color, spent, label, testID }: StatusChipProps) {
+/** One counter in the header strip: hearts, streak, XP, or crowns. */
+export function StatusChip({ art, value, color, spent, label, testID }: StatusChipProps) {
   const theme = useTheme();
-  const tone = spent ? theme.textTertiary : color;
 
   return (
     <View
-      style={[styles.chip, { backgroundColor: withAlpha(tone, 0.14) }]}
+      style={[
+        styles.chip,
+        {
+          backgroundColor: theme.surface,
+          borderColor: withAlpha(spent ? theme.textTertiary : color, 0.35),
+        },
+      ]}
       accessible
       accessibilityLabel={label}
       testID={testID}>
-      <Icon name={icon} size={15} color={tone} />
-      <ThemedText variant="captionStrong" color={tone} style={styles.value} testID={testID ? `${testID}-value` : undefined}>
+      <Image source={art} style={[styles.art, spent && styles.spent]} contentFit="contain" />
+      <ThemedText
+        variant="bodyStrong"
+        color={spent ? theme.textTertiary : theme.text}
+        style={styles.value}
+        numberOfLines={1}
+        testID={testID ? `${testID}-value` : undefined}>
         {value}
       </ThemedText>
     </View>
@@ -48,14 +59,25 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   chip: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one + 1,
-    paddingHorizontal: Spacing.three - 1,
-    paddingVertical: Spacing.one + 2,
+    justifyContent: 'center',
+    gap: Spacing.one + 2,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.two,
     borderRadius: Radius.pill,
+    borderWidth: 1.5,
+  },
+  art: {
+    width: 24,
+    height: 24,
+  },
+  spent: {
+    opacity: 0.35,
   },
   value: {
+    fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
 });

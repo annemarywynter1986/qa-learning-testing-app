@@ -144,7 +144,19 @@ export async function completePractice(page: Page, choiceIndex = 0) {
     await answerCurrentQuestion(page, choiceIndex);
     await advance(page);
 
-    if ((await el(page, 'practice-complete').count()) > 0) return;
+    // The summary replaces the run a beat after the last advance, so wait for
+    // either it or the next question rather than reading too early.
+    let done = false;
+    await expect
+      .poll(
+        async () => {
+          done = (await el(page, 'practice-complete').count()) > 0;
+          return done || (await el(page, 'quiz-question').count()) > 0;
+        },
+        { timeout: 20_000 }
+      )
+      .toBe(true);
+    if (done) return;
   }
   throw new Error('Practice did not reach its summary within 60 questions');
 }
