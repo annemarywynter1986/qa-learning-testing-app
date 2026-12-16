@@ -59,7 +59,9 @@ export function CategoryCard({
           label={`${category.name} accuracy`}
         />
         <ThemedText variant="caption" themeColor="textTertiary" style={styles.meta}>
-          {hasHistory ? `${percent}% · ${accuracy.seen} answered` : `${questionCount} Qs · not started`}
+          {hasHistory
+            ? `${percent}% correct · ${accuracy.seen} answered`
+            : `${questionCount} questions · not started`}
         </ThemedText>
       </View>
     </PressableCard>
@@ -86,5 +88,7 @@ const styles = StyleSheet.create({
   },
   meta: {
     fontVariant: ['tabular-nums'],
+    // Wraps to two lines in a narrow tile; reserve both so tiles stay level.
+    minHeight: 36,
   },
 });
