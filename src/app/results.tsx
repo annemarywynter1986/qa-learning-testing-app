@@ -1,18 +1,19 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Image } from 'expo-image';
+import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
 import { Button } from '@/components/button';
 import { Surface } from '@/components/card';
 import { withAlpha } from '@/components/pill';
-import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
+import { Mascot } from '@/constants/art';
 import { Radius, Spacing } from '@/constants/theme';
 import { CATEGORY_BY_ID, DIFFICULTY_LABELS, QUESTION_BY_ID } from '@/data';
-import { useAccent, useTheme } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useProgress } from '@/store/progress-provider';
 
 /** Feedback bands for the final accuracy, best band first. */
@@ -26,13 +27,11 @@ const BANDS = [
 export default function ResultsScreen() {
   const router = useRouter();
   const theme = useTheme();
-  const resolveAccent = useAccent();
   const { lastRun, saveLeaderboardEntry } = useProgress();
   const [name, setName] = useState('');
   const [saved, setSaved] = useState(false);
 
   const category = lastRun?.categoryId ? CATEGORY_BY_ID[lastRun.categoryId] : null;
-  const accent = category ? resolveAccent(category.accent) : theme.tint;
 
   const summary = useMemo(() => {
     if (!lastRun) return null;
@@ -78,13 +77,14 @@ export default function ResultsScreen() {
   return (
     <Screen>
       <Animated.View entering={FadeInDown.duration(300)} style={styles.hero}>
-        <View style={[styles.heroIcon, { backgroundColor: withAlpha(accent, 0.14) }]}>
-          <Icon
-            name={summary.ratio >= 0.75 ? 'trophy.fill' : 'checkmark.seal.fill'}
-            size={30}
-            color={accent}
+        <Animated.View entering={ZoomIn.duration(420).springify()}>
+          <Image
+            source={summary.ratio >= 0.75 ? Mascot.trophy : Mascot.star}
+            style={styles.mascot}
+            contentFit="contain"
+            accessible={false}
           />
-        </View>
+        </Animated.View>
 
         <ThemedText variant="overline" themeColor="textTertiary">
           {category ? category.name : 'Mixed quiz'}
@@ -106,8 +106,22 @@ export default function ResultsScreen() {
           {summary.correct} of {summary.total} correct · {Math.round(summary.ratio * 100)}%
         </ThemedText>
 
-        <View style={styles.heroBar}>
-          <ProgressBar value={summary.ratio} color={accent} height={8} label="Final accuracy" />
+        {/* One dot per answer, in order: the whole run at a glance. */}
+        <View
+          style={styles.dots}
+          accessible
+          accessibilityLabel={`${summary.correct} right, ${summary.total - summary.correct} missed`}>
+          {lastRun.answers.map((answer, index) => (
+            <View
+              key={index}
+              style={[
+                styles.dot,
+                {
+                  backgroundColor: answer.wasCorrect ? theme.success : withAlpha(theme.danger, 0.85),
+                },
+              ]}
+            />
+          ))}
         </View>
 
         <ThemedText variant="bodyStrong" style={styles.bandTitle}>
@@ -150,7 +164,6 @@ export default function ResultsScreen() {
               label="Save score"
               onPress={onSave}
               disabled={name.trim().length === 0}
-              color={accent}
               testID="results-save"
             />
           </>
@@ -163,7 +176,6 @@ export default function ResultsScreen() {
         <Button
           label="Try again"
           icon="arrow.clockwise"
-          color={accent}
           onPress={() =>
             router.replace(
               `/quiz?category=${lastRun.categoryId ?? 'mixed'}&difficulty=${lastRun.difficulty ?? 'all'}`
@@ -219,24 +231,27 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     marginBottom: Spacing.five,
   },
-  heroIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: Radius.lg,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.two,
+  mascot: {
+    width: 150,
+    height: 150,
   },
   scoreRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: Spacing.two,
   },
-  heroBar: {
-    width: '100%',
+  dots: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
     marginTop: Spacing.three,
     marginBottom: Spacing.two,
+  },
+  dot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
   },
   bandTitle: {
     marginTop: Spacing.two,

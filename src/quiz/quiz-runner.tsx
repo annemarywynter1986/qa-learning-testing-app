@@ -13,7 +13,7 @@ import { ProgressBar } from '@/components/progress-bar';
 import { ThemedText } from '@/components/themed-text';
 import { GameIcon, Mascot } from '@/constants/art';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { DIFFICULTY_LABELS, POINTS_BY_DIFFICULTY, type Question } from '@/data';
+import { DIFFICULTY_LABELS, POINTS_BY_DIFFICULTY, SECONDS_BY_DIFFICULTY, type Question } from '@/data';
 import { useTheme } from '@/hooks/use-theme';
 import {
   createQuizState,
@@ -172,13 +172,25 @@ export function QuizRunner({
                 style={[
                   styles.timer,
                   {
-                    backgroundColor: withAlpha(isUrgent ? theme.danger : theme.textSecondary, 0.12),
+                    backgroundColor: theme.surface,
+                    borderColor: withAlpha(isUrgent ? theme.danger : theme.xp, 0.5),
                   },
                 ]}>
-                <Icon name="timer" size={12} color={isUrgent ? theme.danger : theme.textSecondary} />
+                {/* Drains like a fuse as the question's time runs down. */}
+                <View
+                  style={[
+                    styles.timerFill,
+                    {
+                      width: `${(100 * state.secondsLeft) / SECONDS_BY_DIFFICULTY[question.difficulty]}%`,
+                      backgroundColor: withAlpha(isUrgent ? theme.danger : theme.xp, 0.2),
+                    },
+                  ]}
+                  pointerEvents="none"
+                />
+                <Image source={GameIcon.stopwatch} style={styles.timerArt} contentFit="contain" />
                 <ThemedText
-                  variant="captionStrong"
-                  color={isUrgent ? theme.danger : theme.textSecondary}
+                  variant="bodyStrong"
+                  color={isUrgent ? theme.danger : theme.text}
                   style={styles.tabular}
                   testID="quiz-timer">
                   {state.secondsLeft}s
@@ -220,9 +232,11 @@ export function QuizRunner({
               Question {state.index + 1} of {state.questions.length}
             </ThemedText>
             {showScore ? (
-              <ThemedText variant="caption" themeColor="textTertiary" testID="quiz-score">
-                {state.score} pts
-              </ThemedText>
+              <View style={[styles.scoreChip, { backgroundColor: withAlpha(theme.xp, 0.12) }]}>
+                <ThemedText variant="captionStrong" color={theme.xp} style={styles.tabular} testID="quiz-score">
+                  {state.score} pts
+                </ThemedText>
+              </View>
             ) : null}
           </View>
         </View>
@@ -382,8 +396,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.one,
     borderRadius: Radius.pill,
-    minWidth: 54,
+    borderWidth: 1.5,
+    width: 82,
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  timerFill: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+  },
+  timerArt: {
+    width: 20,
+    height: 20,
+  },
+  scoreChip: {
+    paddingHorizontal: Spacing.two,
+    paddingVertical: 2,
+    borderRadius: Radius.pill,
   },
   timerSpacer: {
     width: 16,
