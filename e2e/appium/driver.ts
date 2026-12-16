@@ -145,14 +145,32 @@ export async function waitForTabBar(app: App, timeout = 30_000) {
   return bar;
 }
 
-/** Taps a tab in the native tab bar by its visible label. */
+/**
+ * Taps a tab in the native tab bar by its visible label.
+ *
+ * Searches any depth under the bar: iOS 26 wraps the tab buttons in an extra
+ * container, so a direct-child match finds nothing there.
+ */
 export async function openTab(app: App, label: 'Learn' | 'Practice' | 'Scores' | 'Profile') {
   await waitForTabBar(app);
   const tab = app.$(
-    `-ios class chain:**/XCUIElementTypeTabBar/XCUIElementTypeButton[\`label == "${label}"\`]`
+    `-ios class chain:**/XCUIElementTypeTabBar/**/XCUIElementTypeButton[\`label == "${label}"\`]`
   );
   await tab.waitForDisplayed({ timeout: DEFAULT_TIMEOUT, timeoutMsg: `Tab "${label}" not found` });
-  await tab.click();
+
+  // A tap made while a modal is still animating closed is swallowed, yet the
+  // tab bar underneath already reports as displayed. Confirm the tab took —
+  // the selected tab carries value "1" — and tap again if it did not.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await tab.click();
+    try {
+      await app.waitUntil(async () => (await tab.getAttribute('value')) === '1', { timeout: 3_000 });
+      return;
+    } catch {
+      // Not selected yet; tap again.
+    }
+  }
+  throw new Error(`Tab "${label}" did not become selected`);
 }
 
 /**
@@ -249,15 +267,41 @@ export async function goPractice(app: App) {
   await waitForTestId(app, 'start-mixed-quiz', 30_000);
 }
 
-/** Answers the on-screen question and waits for the explanation to reveal. */
+/**
+ * Answers the on-screen question and waits for the explanation to reveal.
+ *
+ * Each question fades in as a fresh element, so a tap that lands during the
+ * swap can hit the outgoing copy and do nothing. The choice is looked up again
+ * and re-tapped until the panel shows; tapping a choice that already counted is
+ * harmless, as answered choices are disabled.
+ *
+ * Waits for the panel to exist rather than be displayed: with a long
+ * explanation its frame runs past the bottom edge, and XCUITest then reports
+ * the whole panel as not visible even though it is plainly on screen.
+ */
 export async function answerCurrentQuestion(app: App, choiceIndex = 0) {
   await waitForTestId(app, 'quiz-question');
-  await tapTestId(app, `choice-${choiceIndex}`);
-  await waitForTestId(app, 'quiz-explanation');
+  const panel = byTestId(app, 'quiz-explanation');
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await tapTestId(app, `choice-${choiceIndex}`);
+    try {
+      await panel.waitForExist({ timeout: 5_000 });
+      return;
+    } catch {
+      // Tap was lost to the transition; try the fresh element.
+    }
+  }
+  await panel.waitForExist({ timeout: DEFAULT_TIMEOUT, timeoutMsg: '"quiz-explanation" never appeared' });
 }
 
+/** Taps Continue and waits for the answer panel to clear. */
 export async function advance(app: App) {
   await tapTestId(app, 'quiz-next');
+  await byTestId(app, 'quiz-explanation').waitForExist({
+    reverse: true,
+    timeout: DEFAULT_TIMEOUT,
+    timeoutMsg: 'Answer panel did not clear after Continue',
+  });
 }
 
 /**

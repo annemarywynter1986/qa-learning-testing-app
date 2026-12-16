@@ -53,7 +53,7 @@ export default function LeaderboardScreen() {
 
       {entries.length === 0 ? (
         <Surface style={styles.emptyCard} testID="leaderboard-empty">
-          <Image source={Mascot.trophy} style={styles.emptyMascot} contentFit="contain" accessible={false} />
+          <Image source={Mascot.scoreboard} style={styles.emptyMascot} contentFit="contain" accessible={false} />
           <ThemedText variant="heading">No scores yet</ThemedText>
           <ThemedText variant="body" themeColor="textSecondary" style={styles.centered}>
             Finish a timed challenge and save your score to get on the board.

@@ -326,7 +326,7 @@ export function QuizRunner({
                 ) : null}
               </View>
               <Image
-                source={wasCorrect ? Mascot.correct : Mascot.encourage}
+                source={wasCorrect ? Mascot.correct : Mascot.oops}
                 style={styles.panelMascot}
                 contentFit="contain"
                 accessible={false}
@@ -334,7 +334,7 @@ export function QuizRunner({
             </View>
 
             <ScrollView style={styles.explanationScroll} contentContainerStyle={styles.explanationContent}>
-              <ThemedText variant="body" themeColor="textSecondary">
+              <ThemedText variant="body" themeColor="textSecondary" testID="quiz-explanation-text">
                 {question.explanation}
               </ThemedText>
               {!wasCorrect && config.requeueMistakes && !last?.isRetry ? (

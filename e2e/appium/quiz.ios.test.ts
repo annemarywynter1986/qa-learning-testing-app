@@ -141,7 +141,7 @@ describe('QA Testing Quiz on iOS', () => {
 
     it('reveals an explanation once answered', async () => {
       await answerCurrentQuestion(app, 0);
-      const explanation = await textOfTestId(app, 'quiz-explanation');
+      const explanation = await textOfTestId(app, 'quiz-explanation-text');
       expect(explanation.length).toBeGreaterThan(20);
     });
 
@@ -160,7 +160,9 @@ describe('QA Testing Quiz on iOS', () => {
 
       await goHome(app);
       await openTab(app, 'Profile');
-      await waitForTestId(app, 'stat-crowns');
+      // The streak card heads the screen; the crowns tile sits below the fold,
+      // so wait on the former and read the latter without requiring display.
+      await waitForTestId(app, 'stat-streak');
       expect(await numberOfTestId(app, 'stat-crowns-value')).toBeGreaterThanOrEqual(1);
     });
   });

@@ -14,12 +14,13 @@ export const Mascot = {
   wave: require('../../assets/images/mascot/wave.webp'),
   celebrate: require('../../assets/images/mascot/celebrate.webp'),
   correct: require('../../assets/images/mascot/correct.webp'),
-  encourage: require('../../assets/images/mascot/encourage.webp'),
+  oops: require('../../assets/images/mascot/oops.webp'),
   sleepy: require('../../assets/images/mascot/sleepy.webp'),
   magnifier: require('../../assets/images/mascot/magnifier.webp'),
   stopwatch: require('../../assets/images/mascot/stopwatch.webp'),
   star: require('../../assets/images/mascot/star.webp'),
   trophy: require('../../assets/images/mascot/trophy.webp'),
+  scoreboard: require('../../assets/images/mascot/scoreboard.webp'),
   flame: require('../../assets/images/mascot/flame.webp'),
 } as const;
 
