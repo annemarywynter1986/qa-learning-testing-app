@@ -1,4 +1,8 @@
 /**
+ * NOTE: superseded. The shipped icons now come from the illustrated mascot
+ * (masters in design/assets, not in git). Running this script replaces them
+ * with the original flat bug icon.
+ *
  * Renders the app icon set from one SVG source.
  *
  * The mascot is a bug — the universal shorthand for testing, and a friendlier
