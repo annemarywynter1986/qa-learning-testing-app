@@ -53,10 +53,9 @@ export const UnitBadge: Record<CategoryId, number> = {
   accessibility: require('../../assets/images/units/accessibility.webp'),
   security: require('../../assets/images/units/security.webp'),
   triage: require('../../assets/images/units/triage.webp'),
-  // Placeholders until the AI units get their own illustrations.
-  'ai-validation': require('../../assets/images/units/exploratory.webp'),
-  'ai-testing': require('../../assets/images/units/regression.webp'),
-  'ai-safety': require('../../assets/images/units/security.webp'),
+  'ai-validation': require('../../assets/images/units/ai-validation.webp'),
+  'ai-testing': require('../../assets/images/units/ai-testing.webp'),
+  'ai-safety': require('../../assets/images/units/ai-safety.webp'),
 };
 
 /** Keyed by section id (1-5). Each is a 3:1 scene with no text in it. */
@@ -65,8 +64,7 @@ export const SectionBanner: Record<number, number> = {
   2: require('../../assets/images/banners/2-under-the-hood.webp'),
   3: require('../../assets/images/banners/3-real-users.webp'),
   4: require('../../assets/images/banners/4-hard-parts.webp'),
-  // Placeholder until the AI section gets its own scene.
-  5: require('../../assets/images/banners/2-under-the-hood.webp'),
+  5: require('../../assets/images/banners/5-ai-quality.webp'),
 };
 
 /** Width / height of the section banners. */
