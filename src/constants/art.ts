@@ -62,9 +62,13 @@ export const UnitBadge: Record<CategoryId, number> = {
   network: require('../../assets/images/units/network.webp'),
   'browser-state': require('../../assets/images/units/browser-state.webp'),
   'devtools-tricks': require('../../assets/images/units/devtools-tricks.webp'),
+  // Placeholders until the Building with AI units get their own art.
+  'prompt-context': require('../../assets/images/units/ai-validation.webp'),
+  'eval-harness': require('../../assets/images/units/ai-testing.webp'),
+  'agent-loops': require('../../assets/images/units/regression.webp'),
 };
 
-/** Keyed by section id (1-7). Each is a 3:1 scene with no text in it. */
+/** Keyed by section id (1-8). Each is a 3:1 scene with no text in it. */
 export const SectionBanner: Record<number, number> = {
   1: require('../../assets/images/banners/1-core-checks.webp'),
   2: require('../../assets/images/banners/2-under-the-hood.webp'),
@@ -73,6 +77,8 @@ export const SectionBanner: Record<number, number> = {
   5: require('../../assets/images/banners/5-ai-quality.webp'),
   6: require('../../assets/images/banners/6-shipping.webp'),
   7: require('../../assets/images/banners/7-backend-browser.webp'),
+  // Placeholder until Section 8 gets its own scene.
+  8: require('../../assets/images/banners/5-ai-quality.webp'),
 };
 
 /** Width / height of the section banners. */

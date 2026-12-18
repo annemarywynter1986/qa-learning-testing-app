@@ -1,12 +1,12 @@
 # QA Testing Quiz
 
-A Duolingo-style study app for QA testing types. 189 scenario-based questions
-across 21 categories, arranged into a learning path you work through lesson by
+A Duolingo-style study app for QA testing types. 216 scenario-based questions
+across 24 categories, arranged into a learning path you work through lesson by
 lesson — and every question explains *why* the answer is right.
 
 Built with Expo (SDK 57) / React Native, TypeScript, and Expo Router.
 
-**Tested at three layers:** 172 unit tests (Jest), 72 end-to-end specs on the web
+**Tested at three layers:** 172 unit tests (Jest), 73 end-to-end specs on the web
 target (Playwright), and 18 native iOS specs (Appium / XCUITest) — all passing on
 an iPhone 17 Pro simulator, iOS 26.5.
 
@@ -49,7 +49,7 @@ Captured from the native iOS build in the simulator, driven by Appium.
 
 ### The learning path
 
-- **7 sections → 21 units → 84 lessons.** A unit is one testing type. Its three
+- **8 sections → 24 units → 96 lessons.** A unit is one testing type. Its three
   lessons ramp easy → medium → hard, then a **unit review** mixes the whole type
   back together.
 - **Unlocking.** Section 1, *Core checks*, is mandatory and walked in order.
@@ -59,7 +59,7 @@ Captured from the native iOS build in the simulator, driven by Appium.
 - **Jump to a chapter.** A bar at the top of the path scrolls straight to any
   section, so a long path never means a long swipe.
 - **Crowns.** Every lesson levels up to 3 crowns by replaying it; a unit is
-  gilded when all of its lessons are maxed. 252 crowns in total.
+  gilded when all of its lessons are maxed. 288 crowns in total.
 - **Hearts.** 5 lives, one spent per wrong answer, and the lesson ends when they
   run out. One comes back every 30 minutes, or immediately for a clean round of
   practice.
@@ -80,7 +80,7 @@ Captured from the native iOS build in the simulator, driven by Appium.
 
 ### Throughout
 
-- **21 categories in 7 chapters:**
+- **24 categories in 8 chapters:**
   1. *Core checks* — Smoke & Sanity, Functional, Regression
   2. *Under the hood* — Integration, API, End-to-End
   3. *Real users* — Exploratory, Acceptance & UAT, Accessibility
@@ -102,6 +102,12 @@ Captured from the native iOS build in the simulator, driven by Appium.
      logout, CORS, IDOR), Breaking It on Purpose (throttling, offline,
      request blocking, local overrides, copy as cURL, replaying edited
      requests, HAR files)
+  8. *Building with AI* — Prompt & Context Engineering (system prompts,
+     few-shot examples, structured output, context windows, retrieval size,
+     stale context, memory), Test Harnesses for AI (eval harnesses, record and
+     replay, grading beyond exact match, run-to-run noise, CI gates, grader
+     drift, eval leakage), Agent Loops (step limits, stuck loops, tool errors,
+     safe retries, long-task context, success rates, approval gates in code)
 - **An explanation for every question**, shown whether you were right or wrong.
 - **Progress tracking** — XP, crowns, lessons cleared, hearts, streak, overall
   accuracy, accuracy per category and per level, and the questions you miss most.
@@ -218,7 +224,7 @@ presentational components.
 ### End-to-end — Playwright
 
 ```bash
-npm run test:web        # 72 specs
+npm run test:web        # 73 specs
 npm run test:web:ui     # interactive
 ```
 

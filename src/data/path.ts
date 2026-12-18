@@ -1,7 +1,7 @@
 /**
  * The learning path.
  *
- * Seven sections, each holding three units. A unit is one testing type, and its
+ * Eight sections, each holding three units. A unit is one testing type, and its
  * questions are split into three short lessons that ramp easy → medium → hard,
  * followed by a review that mixes the whole unit back together.
  *
@@ -99,6 +99,12 @@ const SECTION_PLAN = [
     title: 'Backend through the browser',
     blurb: 'Testing the server side with nothing but DevTools: what to open, where to look, what it tells you.',
     unitIds: ['network', 'browser-state', 'devtools-tricks'],
+  },
+  {
+    id: 8,
+    title: 'Building with AI',
+    blurb: 'How AI features are put together — prompts, context, test harnesses and agent loops — and how to test each part.',
+    unitIds: ['prompt-context', 'eval-harness', 'agent-loops'],
   },
 ] as const satisfies readonly { id: number; title: string; blurb: string; unitIds: readonly CategoryId[] }[];
 

@@ -154,6 +154,27 @@ export const CATEGORIES: readonly Category[] = [
     symbol: 'wrench.and.screwdriver.fill',
     accent: { light: '#B0431E', dark: '#F59B78' },
   },
+  {
+    id: 'prompt-context',
+    name: 'Prompt & Context Engineering',
+    blurb: 'What the model is told, what it is shown, and how to test both.',
+    symbol: 'text.bubble.fill',
+    accent: { light: '#B5376B', dark: '#F59BBE' },
+  },
+  {
+    id: 'eval-harness',
+    name: 'Test Harnesses for AI',
+    blurb: 'Repeatable runs, fair scoring and fake tools for AI features.',
+    symbol: 'testtube.2',
+    accent: { light: '#3E7C17', dark: '#9AD872' },
+  },
+  {
+    id: 'agent-loops',
+    name: 'Agent Loops',
+    blurb: 'Step limits, retries and stop conditions for agents that act.',
+    symbol: 'repeat.circle.fill',
+    accent: { light: '#5B4BC4', dark: '#ADA4F2' },
+  },
 ];
 
 export const CATEGORY_BY_ID: Record<CategoryId, Category> = Object.fromEntries(

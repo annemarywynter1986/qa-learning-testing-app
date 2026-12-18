@@ -12,6 +12,7 @@ import {
   type Unit,
 } from './path';
 import { accessibilityQuestions } from './questions/accessibility';
+import { agentLoopsQuestions } from './questions/agent-loops';
 import { aiSafetyQuestions } from './questions/ai-safety';
 import { aiTestingQuestions } from './questions/ai-testing';
 import { aiValidationQuestions } from './questions/ai-validation';
@@ -21,11 +22,13 @@ import { changeQuestions } from './questions/change';
 import { complianceQuestions } from './questions/compliance';
 import { devtoolsTricksQuestions } from './questions/devtools-tricks';
 import { e2eQuestions } from './questions/e2e';
+import { evalHarnessQuestions } from './questions/eval-harness';
 import { exploratoryQuestions } from './questions/exploratory';
 import { functionalQuestions } from './questions/functional';
 import { integrationQuestions } from './questions/integration';
 import { networkQuestions } from './questions/network';
 import { performanceQuestions } from './questions/performance';
+import { promptContextQuestions } from './questions/prompt-context';
 import { regressionQuestions } from './questions/regression';
 import { releaseQuestions } from './questions/release';
 import { securityQuestions } from './questions/security';
@@ -83,6 +86,9 @@ export const ALL_QUESTIONS: readonly Question[] = [
   ...networkQuestions,
   ...browserStateQuestions,
   ...devtoolsTricksQuestions,
+  ...promptContextQuestions,
+  ...evalHarnessQuestions,
+  ...agentLoopsQuestions,
 ];
 
 export const QUESTION_BY_ID = new Map(ALL_QUESTIONS.map((question) => [question.id, question]));

@@ -37,8 +37,8 @@ test.describe('the learning path', () => {
     }
   });
 
-  test('groups the units into seven sections', async ({ page }) => {
-    for (const title of ['Core checks', 'Under the hood', 'Real users', 'The hard parts', 'AI quality', 'Shipping with confidence', 'Backend through the browser']) {
+  test('groups the units into eight sections', async ({ page }) => {
+    for (const title of ['Core checks', 'Under the hood', 'Real users', 'The hard parts', 'AI quality', 'Shipping with confidence', 'Backend through the browser', 'Building with AI']) {
       await expect(page.getByText(title).first()).toBeAttached();
     }
   });
@@ -91,6 +91,12 @@ test.describe('the learning path', () => {
     await el(page, 'jump-section-6').click();
     await expect(el(page, 'section-6-access')).toBeInViewport();
     await expect(el(page, 'continue-lesson')).not.toBeInViewport();
+  });
+
+  test('jumps to the last chapter at the very bottom of the path', async ({ page }) => {
+    await el(page, 'jump-section-8').click();
+    await expect(el(page, 'section-8-access')).toBeInViewport();
+    await expect(el(page, 'unit-card-agent-loops')).toBeAttached();
   });
 
   test('marks locked chapters in the jump bar', async ({ page }) => {

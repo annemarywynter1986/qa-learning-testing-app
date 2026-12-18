@@ -27,6 +27,9 @@ export const CATEGORY_IDS = [
   'network',
   'browser-state',
   'devtools-tricks',
+  'prompt-context',
+  'eval-harness',
+  'agent-loops',
 ] as const;
 export type CategoryId = (typeof CATEGORY_IDS)[number];
 
