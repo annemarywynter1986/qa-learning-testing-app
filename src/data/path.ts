@@ -1,7 +1,7 @@
 /**
  * The learning path.
  *
- * Four sections, each holding three units. A unit is one testing type, and its
+ * Five sections, each holding three units. A unit is one testing type, and its
  * questions are split into three short lessons that ramp easy → medium → hard,
  * followed by a review that mixes the whole unit back together.
  *
@@ -81,6 +81,12 @@ const SECTION_PLAN = [
     title: 'The hard parts',
     blurb: 'Load, threat models, and deciding what ships.',
     unitIds: ['performance', 'security', 'triage'],
+  },
+  {
+    id: 5,
+    title: 'AI quality',
+    blurb: 'Validating and testing systems whose answers are not deterministic.',
+    unitIds: ['ai-validation', 'ai-testing', 'ai-safety'],
   },
 ] as const satisfies readonly { id: number; title: string; blurb: string; unitIds: readonly CategoryId[] }[];
 

@@ -1,4 +1,4 @@
-import { ALL_QUESTIONS, LESSONS, MAX_CROWNS, UNITS, XP_PERFECT_BONUS } from '@/data';
+import { ALL_QUESTIONS, LESSONS, MAX_CROWNS, SECTIONS, UNITS, XP_PERFECT_BONUS } from '@/data';
 import {
   accuracyByCategory,
   accuracyByDifficulty,
@@ -17,6 +17,7 @@ import {
   heartsAvailable,
   isGoalMet,
   isLessonUnlocked,
+  isSectionUnlocked,
   lessonsCompleted,
   localDayKey,
   MAX_LEADERBOARD_ENTRIES,
@@ -497,6 +498,80 @@ describe('applyLessonResult', () => {
 
     const progress = applyLessonResult(emptyProgress(), lessonRun());
     expect(nextLesson(progress)?.id).toBe(secondLesson.id);
+  });
+
+  describe('choosing chapters', () => {
+    const [firstSection, ...laterSections] = SECTIONS;
+    const lessonsOf = (section: (typeof SECTIONS)[number]) =>
+      section.units.flatMap((unit) => unit.lessons);
+
+    /** Clears every lesson of a section, one day apart, starting at `startDay`. */
+    const clear = (progress: ReturnType<typeof emptyProgress>, section: (typeof SECTIONS)[number], startDay: number) =>
+      lessonsOf(section).reduce(
+        (current, lesson, index) =>
+          applyLessonResult(
+            current,
+            lessonRun({ lessonId: lesson.id, xp: lesson.xp, finishedAt: day(startDay) + index })
+          ),
+        progress
+      );
+
+    it('keeps every later section shut until the first is cleared', () => {
+      const progress = emptyProgress();
+      expect(isSectionUnlocked(progress, firstSection)).toBe(true);
+      for (const section of laterSections) {
+        expect(isSectionUnlocked(progress, section)).toBe(false);
+        expect(isLessonUnlocked(progress, lessonsOf(section)[0].id)).toBe(false);
+      }
+    });
+
+    it('does not open later sections while one first-section lesson is left', () => {
+      const lessons = lessonsOf(firstSection);
+      let progress = emptyProgress();
+      for (const lesson of lessons.slice(0, -1)) {
+        progress = applyLessonResult(progress, lessonRun({ lessonId: lesson.id, xp: lesson.xp }));
+      }
+      for (const section of laterSections) {
+        expect(isSectionUnlocked(progress, section)).toBe(false);
+      }
+    });
+
+    it('opens the first lesson of every later section at once', () => {
+      const progress = clear(emptyProgress(), firstSection, 10);
+      for (const section of laterSections) {
+        expect(isSectionUnlocked(progress, section)).toBe(true);
+        const [opening, second] = lessonsOf(section);
+        expect(isLessonUnlocked(progress, opening.id)).toBe(true);
+        // Order still holds inside a chapter.
+        expect(isLessonUnlocked(progress, second.id)).toBe(false);
+      }
+    });
+
+    it('lets the learner start the last chapter first', () => {
+      const lastSection = laterSections.at(-1)!;
+      const [opening, second] = lessonsOf(lastSection);
+      let progress = clear(emptyProgress(), firstSection, 10);
+      progress = applyLessonResult(
+        progress,
+        lessonRun({ lessonId: opening.id, xp: opening.xp, finishedAt: day(20) })
+      );
+
+      expect(isLessonUnlocked(progress, second.id)).toBe(true);
+      // Continue stays in the chapter they picked.
+      expect(nextLesson(progress)?.id).toBe(second.id);
+    });
+
+    it('points Continue at the next open chapter in path order after the first', () => {
+      const progress = clear(emptyProgress(), firstSection, 10);
+      expect(nextLesson(progress)?.id).toBe(lessonsOf(laterSections[0])[0].id);
+    });
+
+    it('falls back to path order once the chosen chapter is finished', () => {
+      const lastSection = laterSections.at(-1)!;
+      let progress = clear(emptyProgress(), firstSection, 10);
+      progress = clear(progress, lastSection, 20);
+      expect(nextLesson(progress)?.id).toBe(lessonsOf(laterSections[0])[0].id);
+    });
   });
 
   it('totals crowns across the path', () => {

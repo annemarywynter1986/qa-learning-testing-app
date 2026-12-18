@@ -14,7 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { NODE_COLUMN, UnitRow, type UnitState } from '@/components/unit-row';
 import { BANNER_ASPECT, GameIcon, Mascot, SectionBanner, UnitBadge } from '@/constants/art';
 import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
-import { MAX_CROWNS, SECTIONS, UNIT_BY_ID, type CategoryId, type Lesson, type Section, type Unit } from '@/data';
+import { MAX_CROWNS, SECTION_OF_UNIT, SECTIONS, UNIT_BY_ID, type CategoryId, type Lesson, type Section, type Unit } from '@/data';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { useProgress } from '@/store/progress-provider';
@@ -25,6 +25,7 @@ import {
   heartsAvailable,
   isLessonComplete,
   isLessonUnlocked,
+  isSectionUnlocked,
   msUntilNextHeart,
   nextLesson,
   totalCrowns,
@@ -34,6 +35,9 @@ import {
 
 /** How long a "locked" explanation stays on screen. */
 const HINT_MS = 2600;
+
+/** Why a locked chapter is shut: it waits on the mandatory first section. */
+const CHAPTER_LOCKED_HINT = `Finish Section ${SECTIONS[0].id}, ${SECTIONS[0].title}, then take the other chapters in any order.`;
 
 const statusFor = (progress: Progress, lesson: Lesson): NodeStatus => {
   if (crownsFor(progress, lesson.id) >= MAX_CROWNS) return 'gilded';
@@ -77,7 +81,11 @@ export default function PathScreen() {
   const onNodePress = useCallback(
     (lesson: Lesson) => {
       if (!isLessonUnlocked(progress, lesson.id)) {
-        setHint('Finish the lesson before this one to unlock it.');
+        setHint(
+          isSectionUnlocked(progress, SECTION_OF_UNIT[lesson.unitId])
+            ? 'Finish the lesson before this one to unlock it.'
+            : CHAPTER_LOCKED_HINT
+        );
         return;
       }
       if (hearts === 0) {
@@ -98,12 +106,16 @@ export default function PathScreen() {
   const onUnitPress = useCallback(
     (unit: Unit, state: UnitState, expanded: boolean) => {
       if (state === 'locked') {
-        setHint(`Finish Unit ${unit.position - 1} to unlock ${unit.category.name}.`);
+        setHint(
+          isSectionUnlocked(progress, SECTION_OF_UNIT[unit.id])
+            ? `Finish Unit ${unit.position - 1} to unlock ${unit.category.name}.`
+            : CHAPTER_LOCKED_HINT
+        );
         return;
       }
       setToggled((current) => ({ ...current, [unit.id]: !expanded }));
     },
-    []
+    [progress]
   );
 
   return (
@@ -260,6 +272,17 @@ function SectionBlock({
           <ThemedText variant="caption" themeColor="textSecondary">
             {section.blurb}
           </ThemedText>
+          {section.id === SECTIONS[0].id ? null : (
+            <ThemedText
+              variant="caption"
+              themeColor="textTertiary"
+              testID={`section-${section.id}-access`}
+            >
+              {isSectionUnlocked(progress, section)
+                ? 'Open — take the chapters in any order.'
+                : `Unlocks after ${SECTIONS[0].title}.`}
+            </ThemedText>
+          )}
         </View>
       </View>
 

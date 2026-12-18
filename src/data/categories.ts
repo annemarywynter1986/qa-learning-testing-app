@@ -91,6 +91,27 @@ export const CATEGORIES: readonly Category[] = [
     symbol: 'ladybug.fill',
     accent: { light: '#455A64', dark: '#9FB3BD' },
   },
+  {
+    id: 'ai-validation',
+    name: 'AI Output Validation',
+    blurb: 'Is the answer correct, grounded, and measured honestly?',
+    symbol: 'text.magnifyingglass',
+    accent: { light: '#795548', dark: '#C9A594' },
+  },
+  {
+    id: 'ai-testing',
+    name: 'Testing AI Features',
+    blurb: 'Best practices for software that never answers the same way twice.',
+    symbol: 'brain.head.profile',
+    accent: { light: '#5F6B10', dark: '#C7D46A' },
+  },
+  {
+    id: 'ai-safety',
+    name: 'AI Safety & Risk',
+    blurb: 'Injection, leaks, bias, and guardrails that hold.',
+    symbol: 'exclamationmark.shield.fill',
+    accent: { light: '#8D1F4C', dark: '#F08DB4' },
+  },
 ];
 
 export const CATEGORY_BY_ID: Record<CategoryId, Category> = Object.fromEntries(

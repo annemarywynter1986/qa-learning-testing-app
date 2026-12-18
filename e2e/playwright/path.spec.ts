@@ -15,6 +15,9 @@ const CATEGORY_IDS = [
   'accessibility',
   'security',
   'triage',
+  'ai-validation',
+  'ai-testing',
+  'ai-safety',
 ];
 
 test.describe('the learning path', () => {
@@ -28,8 +31,8 @@ test.describe('the learning path', () => {
     }
   });
 
-  test('groups the units into four sections', async ({ page }) => {
-    for (const title of ['Core checks', 'Under the hood', 'Real users', 'The hard parts']) {
+  test('groups the units into five sections', async ({ page }) => {
+    for (const title of ['Core checks', 'Under the hood', 'Real users', 'The hard parts', 'AI quality']) {
       await expect(page.getByText(title).first()).toBeAttached();
     }
   });
@@ -65,6 +68,16 @@ test.describe('the learning path', () => {
     await expect(page.getByText(/Finish the lesson before this one/)).toBeVisible();
     // It must not have started a run.
     await expect(page.getByTestId('quiz-question')).toHaveCount(0);
+  });
+
+  test('keeps the later chapters shut until Core checks is cleared', async ({ page }) => {
+    await expect(el(page, 'section-5-access')).toContainText('Unlocks after Core checks');
+    await expect(el(page, 'section-2-access')).toContainText('Unlocks after Core checks');
+  });
+
+  test('explains that a locked chapter waits on the first section', async ({ page }) => {
+    await el(page, 'unit-card-ai-validation').click();
+    await expect(page.getByText(/then take the other chapters in any order/)).toBeVisible();
   });
 
   test('reports no logged console errors while rendering', async ({ page }) => {

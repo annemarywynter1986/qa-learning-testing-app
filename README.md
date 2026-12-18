@@ -1,12 +1,12 @@
 # QA Testing Quiz
 
-A Duolingo-style study app for QA testing types. 108 scenario-based questions
-across 12 categories, arranged into a learning path you work through lesson by
+A Duolingo-style study app for QA testing types. 135 scenario-based questions
+across 15 categories, arranged into a learning path you work through lesson by
 lesson — and every question explains *why* the answer is right.
 
 Built with Expo (SDK 57) / React Native, TypeScript, and Expo Router.
 
-**Tested at three layers:** 158 unit tests (Jest), 64 end-to-end specs on the web
+**Tested at three layers:** 164 unit tests (Jest), 66 end-to-end specs on the web
 target (Playwright), and 17 native iOS specs (Appium / XCUITest) — all passing on
 an iPhone 17 Pro simulator, iOS 26.5.
 
@@ -41,13 +41,15 @@ Captured from the native iOS build in the simulator, driven by Appium.
 
 ### The learning path
 
-- **4 sections → 12 units → 48 lessons.** A unit is one testing type. Its three
+- **5 sections → 15 units → 60 lessons.** A unit is one testing type. Its three
   lessons ramp easy → medium → hard, then a **unit review** mixes the whole type
   back together.
-- **Unlocking.** A node opens once the one before it has been cleared, so the
-  path is walked in order rather than browsed.
+- **Unlocking.** Section 1, *Core checks*, is mandatory and walked in order.
+  Once it is cleared, every other section opens at once and the learner picks
+  which chapter to take next. Inside a chapter, a node still opens only once the
+  one before it has been cleared.
 - **Crowns.** Every lesson levels up to 3 crowns by replaying it; a unit is
-  gilded when all of its lessons are maxed. 144 crowns in total.
+  gilded when all of its lessons are maxed. 180 crowns in total.
 - **Hearts.** 5 lives, one spent per wrong answer, and the lesson ends when they
   run out. One comes back every 30 minutes, or immediately for a clean round of
   practice.
@@ -68,9 +70,13 @@ Captured from the native iOS build in the simulator, driven by Appium.
 
 ### Throughout
 
-- **12 categories** — Smoke & Sanity, Functional, Regression, Integration,
+- **15 categories** — Smoke & Sanity, Functional, Regression, Integration,
   End-to-End, API, Exploratory, Acceptance & UAT, Performance, Accessibility,
-  Security, Bugs & Triage.
+  Security, Bugs & Triage, and an **AI quality** section: AI Output Validation
+  (hallucinations, grounding, golden datasets, LLM-as-judge, eval metrics),
+  Testing AI Features (nondeterminism, schema checks, stubbing the model, drift,
+  agent tool calls), and AI Safety & Risk (prompt injection, PII leakage, bias,
+  over-refusal, least privilege).
 - **An explanation for every question**, shown whether you were right or wrong.
 - **Progress tracking** — XP, crowns, lessons cleared, hearts, streak, overall
   accuracy, accuracy per category and per level, and the questions you miss most.
@@ -171,9 +177,9 @@ npm test
 npm run test:coverage
 ```
 
-158 tests over the run reducer (scoring, timeouts, hearts, re-asked misses,
+164 tests over the run reducer (scoring, timeouts, hearts, re-asked misses,
 double-tap guards, progress arithmetic), the progress layer (XP and daily goals,
-goal-driven streaks, heart refill over time, crowns and unlocking, the mistakes
+goal-driven streaks, heart refill over time, crowns, unlocking and free chapter choice after section 1, the mistakes
 deck, accuracy selectors, corrupt-payload handling, v1 → v2 migration, leaderboard
 ranking and caps), the path derivation (every category reachable, no empty
 lessons, review sampling and ramp), question-bank integrity (unique ids, answer
@@ -183,7 +189,7 @@ presentational components.
 ### End-to-end — Playwright
 
 ```bash
-npm run test:web        # 64 specs
+npm run test:web        # 66 specs
 npm run test:web:ui     # interactive
 ```
 

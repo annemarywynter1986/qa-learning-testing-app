@@ -18,6 +18,9 @@ export const CATEGORY_IDS = [
   'accessibility',
   'security',
   'triage',
+  'ai-validation',
+  'ai-testing',
+  'ai-safety',
 ] as const;
 export type CategoryId = (typeof CATEGORY_IDS)[number];
 

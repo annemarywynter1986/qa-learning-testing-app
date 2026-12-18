@@ -12,6 +12,9 @@ import {
   type Unit,
 } from './path';
 import { accessibilityQuestions } from './questions/accessibility';
+import { aiSafetyQuestions } from './questions/ai-safety';
+import { aiTestingQuestions } from './questions/ai-testing';
+import { aiValidationQuestions } from './questions/ai-validation';
 import { apiQuestions } from './questions/api';
 import { e2eQuestions } from './questions/e2e';
 import { exploratoryQuestions } from './questions/exploratory';
@@ -65,6 +68,9 @@ export const ALL_QUESTIONS: readonly Question[] = [
   ...accessibilityQuestions,
   ...securityQuestions,
   ...triageQuestions,
+  ...aiValidationQuestions,
+  ...aiTestingQuestions,
+  ...aiSafetyQuestions,
 ];
 
 export const QUESTION_BY_ID = new Map(ALL_QUESTIONS.map((question) => [question.id, question]));

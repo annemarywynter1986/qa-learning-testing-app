@@ -5,10 +5,13 @@ import {
   LESSON_BY_ID,
   MAX_CROWNS,
   QUESTION_BY_ID,
+  SECTIONS,
+  SECTION_OF_UNIT,
   XP_PERFECT_BONUS,
   type CategoryId,
   type Difficulty,
   type Lesson,
+  type Section,
 } from '@/data';
 
 export const PROGRESS_STORAGE_KEY = 'qa-quiz.progress.v1';
@@ -420,20 +423,71 @@ export const crownsFor = (progress: Progress, lessonId: string) =>
 export const isLessonComplete = (progress: Progress, lessonId: string) =>
   crownsFor(progress, lessonId) > 0;
 
+/** Every lesson of a section, in path order. */
+const sectionLessons = (section: Section): readonly Lesson[] =>
+  section.units.flatMap((unit) => unit.lessons);
+
+/** The section a learner must clear before choosing their own order. */
+export const MANDATORY_SECTION_ID = SECTIONS[0].id;
+
+export const isSectionComplete = (progress: Progress, section: Section) =>
+  sectionLessons(section).every((lesson) => isLessonComplete(progress, lesson.id));
+
 /**
- * A node opens once the one before it has been cleared at least once. The first
- * node on the path is always open.
+ * The first section is always open. Every later section opens together once
+ * the first is cleared, so the learner picks which chapter to take next.
+ */
+export const isSectionUnlocked = (progress: Progress, section: Section) =>
+  section.id === MANDATORY_SECTION_ID || isSectionComplete(progress, SECTIONS[0]);
+
+/**
+ * Inside a section the nodes stay in order: a node opens once the one before it
+ * has been cleared at least once, and a section's first node opens with the
+ * section itself.
  */
 export const isLessonUnlocked = (progress: Progress, lessonId: string) => {
-  const index = LESSONS.findIndex((lesson) => lesson.id === lessonId);
-  if (index < 0) return false;
-  if (index === 0) return true;
-  return isLessonComplete(progress, LESSONS[index - 1].id);
+  const lesson = LESSON_BY_ID.get(lessonId);
+  if (!lesson) return false;
+
+  const section = SECTION_OF_UNIT[lesson.unitId];
+  if (!isSectionUnlocked(progress, section)) return false;
+
+  const lessons = sectionLessons(section);
+  const index = lessons.findIndex((candidate) => candidate.id === lessonId);
+  return index === 0 || isLessonComplete(progress, lessons[index - 1].id);
 };
 
-/** The furthest-open node the player has not finished — where "Continue" goes. */
-export const nextLesson = (progress: Progress): Lesson | null =>
-  LESSONS.find((lesson) => !isLessonComplete(progress, lesson.id)) ?? null;
+/** The first node of a section the learner has not finished. */
+const firstUnfinishedIn = (progress: Progress, section: Section) =>
+  sectionLessons(section).find((lesson) => !isLessonComplete(progress, lesson.id)) ?? null;
+
+/**
+ * Where "Continue" goes. Stays in the section the learner last cleared a lesson
+ * in, so a chapter they chose keeps going; once that one is done, falls back to
+ * the first open section in path order.
+ */
+export const nextLesson = (progress: Progress): Lesson | null => {
+  let latest: { lessonId: string; at: number } | null = null;
+  for (const [lessonId, record] of Object.entries(progress.lessons)) {
+    if (!LESSON_BY_ID.has(lessonId) || record.crowns === 0) continue;
+    if (latest === null || record.lastCompletedAt > latest.at) {
+      latest = { lessonId, at: record.lastCompletedAt };
+    }
+  }
+
+  if (latest) {
+    const section = SECTION_OF_UNIT[LESSON_BY_ID.get(latest.lessonId)!.unitId];
+    const resume = firstUnfinishedIn(progress, section);
+    if (resume) return resume;
+  }
+
+  for (const section of SECTIONS) {
+    if (!isSectionUnlocked(progress, section)) continue;
+    const candidate = firstUnfinishedIn(progress, section);
+    if (candidate) return candidate;
+  }
+  return null;
+};
 
 export const totalCrowns = (progress: Progress) =>
   Object.values(progress.lessons).reduce((total, record) => total + record.crowns, 0);

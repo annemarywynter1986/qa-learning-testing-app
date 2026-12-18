@@ -73,6 +73,9 @@ describe('QA Testing Quiz on iOS', () => {
         'accessibility',
         'security',
         'triage',
+        'ai-validation',
+        'ai-testing',
+        'ai-safety',
       ];
 
       for (const id of ids) {
@@ -94,6 +97,9 @@ describe('QA Testing Quiz on iOS', () => {
         'accessibility',
         'security',
         'triage',
+        'ai-validation',
+        'ai-testing',
+        'ai-safety',
       ];
 
       await goPractice(app);
