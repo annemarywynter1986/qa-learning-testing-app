@@ -28,6 +28,10 @@ an iPhone 17 Pro simulator, iOS 26.5.
 </p>
 <p align="center">
   <img src="docs/screenshots/ai-section.jpg" width="220" alt="Section 5, AI quality, opened from the jump bar, with the AI Output Validation unit in progress">
+  <img src="docs/screenshots/shipping-section.jpg" width="220" alt="Section 6, Shipping with confidence: the harbour launch banner and the Compliance & Governance unit in progress">
+  <img src="docs/screenshots/browser-section.jpg" width="220" alt="Section 7, Backend through the browser: the DevTools workshop banner and The Network Tab unit in progress">
+</p>
+<p align="center">
   <img src="docs/screenshots/profile-chapters.jpg" width="220" alt="Profile: what to work on next, and progress for every chapter">
 </p>
 

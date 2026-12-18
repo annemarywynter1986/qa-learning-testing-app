@@ -56,14 +56,12 @@ export const UnitBadge: Record<CategoryId, number> = {
   'ai-validation': require('../../assets/images/units/ai-validation.webp'),
   'ai-testing': require('../../assets/images/units/ai-testing.webp'),
   'ai-safety': require('../../assets/images/units/ai-safety.webp'),
-  // Placeholders until the Shipping with confidence units get their own art.
-  compliance: require('../../assets/images/units/uat.webp'),
-  release: require('../../assets/images/units/e2e.webp'),
-  change: require('../../assets/images/units/integration.webp'),
-  // Placeholders until the Backend through the browser units get their own art.
-  network: require('../../assets/images/units/api.webp'),
-  'browser-state': require('../../assets/images/units/functional.webp'),
-  'devtools-tricks': require('../../assets/images/units/performance.webp'),
+  compliance: require('../../assets/images/units/compliance.webp'),
+  release: require('../../assets/images/units/release.webp'),
+  change: require('../../assets/images/units/change.webp'),
+  network: require('../../assets/images/units/network.webp'),
+  'browser-state': require('../../assets/images/units/browser-state.webp'),
+  'devtools-tricks': require('../../assets/images/units/devtools-tricks.webp'),
 };
 
 /** Keyed by section id (1-7). Each is a 3:1 scene with no text in it. */
@@ -73,10 +71,8 @@ export const SectionBanner: Record<number, number> = {
   3: require('../../assets/images/banners/3-real-users.webp'),
   4: require('../../assets/images/banners/4-hard-parts.webp'),
   5: require('../../assets/images/banners/5-ai-quality.webp'),
-  // Placeholder until Section 6 gets its own scene.
-  6: require('../../assets/images/banners/4-hard-parts.webp'),
-  // Placeholder until Section 7 gets its own scene.
-  7: require('../../assets/images/banners/2-under-the-hood.webp'),
+  6: require('../../assets/images/banners/6-shipping.webp'),
+  7: require('../../assets/images/banners/7-backend-browser.webp'),
 };
 
 /** Width / height of the section banners. */
