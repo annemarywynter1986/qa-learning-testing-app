@@ -1,13 +1,13 @@
 # QA Testing Quiz
 
-A Duolingo-style study app for QA testing types. 135 scenario-based questions
-across 15 categories, arranged into a learning path you work through lesson by
+A Duolingo-style study app for QA testing types. 189 scenario-based questions
+across 21 categories, arranged into a learning path you work through lesson by
 lesson — and every question explains *why* the answer is right.
 
 Built with Expo (SDK 57) / React Native, TypeScript, and Expo Router.
 
-**Tested at three layers:** 164 unit tests (Jest), 66 end-to-end specs on the web
-target (Playwright), and 17 native iOS specs (Appium / XCUITest) — all passing on
+**Tested at three layers:** 172 unit tests (Jest), 72 end-to-end specs on the web
+target (Playwright), and 18 native iOS specs (Appium / XCUITest) — all passing on
 an iPhone 17 Pro simulator, iOS 26.5.
 
 <p align="center">
@@ -17,7 +17,7 @@ an iPhone 17 Pro simulator, iOS 26.5.
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/learn.jpg" width="220" alt="Learn tab: hearts, streak, XP and crowns, the daily goal, and the learning path">
+  <img src="docs/screenshots/learn.jpg" width="220" alt="Learn tab: hearts, streak, XP and crowns, the daily goal, Up next, and the jump-to-a-chapter bar">
   <img src="docs/screenshots/wrong-answer.jpg" width="220" alt="A wrong answer: the correct choice, the explanation, and a heart spent">
   <img src="docs/screenshots/lesson-complete.jpg" width="220" alt="Lesson complete: XP earned, first-try accuracy, hearts left and a crown">
 </p>
@@ -25,6 +25,10 @@ an iPhone 17 Pro simulator, iOS 26.5.
   <img src="docs/screenshots/practice.jpg" width="220" alt="Practice tab: the mistakes deck, the timed challenge, and free play by type">
   <img src="docs/screenshots/scores.jpg" width="220" alt="Scores tab: the local leaderboard podium">
   <img src="docs/screenshots/profile.jpg" width="220" alt="Profile tab: streak, total XP, crowns, lessons cleared and hearts">
+</p>
+<p align="center">
+  <img src="docs/screenshots/ai-section.jpg" width="220" alt="Section 5, AI quality, opened from the jump bar, with the AI Output Validation unit in progress">
+  <img src="docs/screenshots/profile-chapters.jpg" width="220" alt="Profile: what to work on next, and progress for every chapter">
 </p>
 
 **Dark mode**
@@ -41,15 +45,17 @@ Captured from the native iOS build in the simulator, driven by Appium.
 
 ### The learning path
 
-- **5 sections → 15 units → 60 lessons.** A unit is one testing type. Its three
+- **7 sections → 21 units → 84 lessons.** A unit is one testing type. Its three
   lessons ramp easy → medium → hard, then a **unit review** mixes the whole type
   back together.
 - **Unlocking.** Section 1, *Core checks*, is mandatory and walked in order.
   Once it is cleared, every other section opens at once and the learner picks
   which chapter to take next. Inside a chapter, a node still opens only once the
   one before it has been cleared.
+- **Jump to a chapter.** A bar at the top of the path scrolls straight to any
+  section, so a long path never means a long swipe.
 - **Crowns.** Every lesson levels up to 3 crowns by replaying it; a unit is
-  gilded when all of its lessons are maxed. 180 crowns in total.
+  gilded when all of its lessons are maxed. 252 crowns in total.
 - **Hearts.** 5 lives, one spent per wrong answer, and the lesson ends when they
   run out. One comes back every 30 minutes, or immediately for a clean round of
   practice.
@@ -70,16 +76,35 @@ Captured from the native iOS build in the simulator, driven by Appium.
 
 ### Throughout
 
-- **15 categories** — Smoke & Sanity, Functional, Regression, Integration,
-  End-to-End, API, Exploratory, Acceptance & UAT, Performance, Accessibility,
-  Security, Bugs & Triage, and an **AI quality** section: AI Output Validation
-  (hallucinations, grounding, golden datasets, LLM-as-judge, eval metrics),
-  Testing AI Features (nondeterminism, schema checks, stubbing the model, drift,
-  agent tool calls), and AI Safety & Risk (prompt injection, PII leakage, bias,
-  over-refusal, least privilege).
+- **21 categories in 7 chapters:**
+  1. *Core checks* — Smoke & Sanity, Functional, Regression
+  2. *Under the hood* — Integration, API, End-to-End
+  3. *Real users* — Exploratory, Acceptance & UAT, Accessibility
+  4. *The hard parts* — Performance, Security, Bugs & Triage
+  5. *AI quality* — AI Output Validation (hallucinations, grounding, golden
+     datasets, LLM-as-judge, eval metrics), Testing AI Features
+     (nondeterminism, schema checks, stubbing the model, drift, agent tool
+     calls), AI Safety & Risk (prompt injection, PII leakage, bias,
+     over-refusal, least privilege)
+  6. *Shipping with confidence* — Compliance & Governance (audit evidence,
+     traceability, test data privacy, separation of duties, risk-based
+     controls), Release Readiness (exit criteria, go/no-go, feature flags,
+     canaries, readiness reports), Change Management (rollback, emergency and
+     standard changes, migrations, config changes) — all from the angle of
+     keeping QA from becoming the bottleneck
+  7. *Backend through the browser* — The Network Tab (filtering, payloads,
+     status codes, timing, race conditions, double submits, over-sharing
+     APIs), Console, Storage & Cookies (JS errors, cookie flags, tokens after
+     logout, CORS, IDOR), Breaking It on Purpose (throttling, offline,
+     request blocking, local overrides, copy as cURL, replaying edited
+     requests, HAR files)
 - **An explanation for every question**, shown whether you were right or wrong.
 - **Progress tracking** — XP, crowns, lessons cleared, hearts, streak, overall
   accuracy, accuracy per category and per level, and the questions you miss most.
+- **Chapters and what to work on.** The profile lists every chapter as locked,
+  not started, in progress or complete, with lessons, crowns and accuracy — and
+  suggests what to do next: the weakest topics (3+ answers, under 80%), the
+  mistakes deck, and chapters left half-done, each one tap away.
 - Native iOS feel: SF Symbols, haptics, spring transitions, chunky pressable
   buttons, a native tab bar, and full light/dark support.
 
@@ -177,9 +202,9 @@ npm test
 npm run test:coverage
 ```
 
-164 tests over the run reducer (scoring, timeouts, hearts, re-asked misses,
+172 tests over the run reducer (scoring, timeouts, hearts, re-asked misses,
 double-tap guards, progress arithmetic), the progress layer (XP and daily goals,
-goal-driven streaks, heart refill over time, crowns, unlocking and free chapter choice after section 1, the mistakes
+goal-driven streaks, heart refill over time, crowns, unlocking and free chapter choice after section 1, chapter progress and focus suggestions, the mistakes
 deck, accuracy selectors, corrupt-payload handling, v1 → v2 migration, leaderboard
 ranking and caps), the path derivation (every category reachable, no empty
 lessons, review sampling and ramp), question-bank integrity (unique ids, answer
@@ -189,13 +214,14 @@ presentational components.
 ### End-to-end — Playwright
 
 ```bash
-npm run test:web        # 66 specs
+npm run test:web        # 72 specs
 npm run test:web:ui     # interactive
 ```
 
 Drives the app through Expo's **web target**, which runs the same screens,
 router, and store as the native build. Covers the path (units, locked nodes,
-unlocking, the daily goal), a lesson end to end (hearts spent, misses re-asked,
+unlocking, locked chapters, the jump bar, the daily goal), the profile's chapter
+list and focus suggestions, a lesson end to end (hearts spent, misses re-asked,
 XP and crowns awarded, running out of hearts), the mistakes deck, and the timed
 journey: category → level → answer → explanation → results → save score →
 leaderboard → profile → reset, plus persistence across reloads and the timer.
@@ -212,7 +238,7 @@ above first.
 npm run ios:pods
 npm run ios:build:sim
 npm run appium            # leave running in another terminal
-npm run test:ios          # 17 specs
+npm run test:ios          # 18 specs
 ```
 
 `testID` in React Native becomes the iOS accessibility identifier, so the Appium

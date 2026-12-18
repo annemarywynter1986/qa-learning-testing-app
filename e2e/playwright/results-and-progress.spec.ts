@@ -205,3 +205,44 @@ test.describe('progress tracking', () => {
     await expect(el(page, 'stat-answers')).toContainText('3');
   });
 });
+
+test.describe('chapters and focus on the profile', () => {
+  test.beforeEach(async ({ page }) => {
+    await resetStorage(page);
+  });
+
+  test('lists every chapter, with Core checks open and the rest locked', async ({ page }) => {
+    await openTab(page, 'Profile');
+    await expect(el(page, 'chapter-1')).toHaveAttribute('aria-label', /Core checks: Not started/);
+    for (const id of [2, 3, 4, 5, 6, 7]) {
+      await expect(el(page, `chapter-${id}`)).toHaveAttribute('aria-label', /: Locked/);
+    }
+  });
+
+  test('suggests starting with Core checks on a fresh profile', async ({ page }) => {
+    await openTab(page, 'Profile');
+    await expect(el(page, 'focus-start')).toContainText('Start with Core checks');
+  });
+
+  test('shows a touched chapter as in progress, with its weak topic and mistakes to work on', async ({ page }) => {
+    // Every answer wrong: the smoke topic drops below the bar and the misses
+    // land in the mistakes deck.
+    await playEasySmoke(page, 3);
+    await el(page, 'results-home').click();
+    await openTab(page, 'Profile');
+
+    await expect(el(page, 'chapter-1')).toHaveAttribute('aria-label', /Core checks: In progress/);
+    await expect(el(page, 'chapter-1')).toHaveAttribute('aria-label', /accuracy 0%/);
+    await expect(el(page, 'focus-topic-smoke')).toContainText('Practise Smoke & Sanity');
+    await expect(el(page, 'focus-mistakes')).toContainText('Clear your mistakes deck');
+  });
+
+  test('opens free play for a weak topic', async ({ page }) => {
+    await playEasySmoke(page, 3);
+    await el(page, 'results-home').click();
+    await openTab(page, 'Profile');
+
+    await el(page, 'focus-topic-smoke').click();
+    await expect(el(page, 'level-easy')).toBeVisible();
+  });
+});

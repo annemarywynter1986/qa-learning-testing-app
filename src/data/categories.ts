@@ -112,6 +112,48 @@ export const CATEGORIES: readonly Category[] = [
     symbol: 'exclamationmark.shield.fill',
     accent: { light: '#8D1F4C', dark: '#F08DB4' },
   },
+  {
+    id: 'compliance',
+    name: 'Compliance & Governance',
+    blurb: 'Evidence, controls and data rules an auditor will ask about.',
+    symbol: 'building.columns.fill',
+    accent: { light: '#0D5C7A', dark: '#6CC3E0' },
+  },
+  {
+    id: 'release',
+    name: 'Release Readiness',
+    blurb: 'Is it ready to ship, and who decides?',
+    symbol: 'flag.checkered',
+    accent: { light: '#8A6100', dark: '#F2C14E' },
+  },
+  {
+    id: 'change',
+    name: 'Change Management',
+    blurb: 'Making change safe without making it slow.',
+    symbol: 'arrow.triangle.branch',
+    accent: { light: '#2F6B4F', dark: '#7FD1AA' },
+  },
+  {
+    id: 'network',
+    name: 'The Network Tab',
+    blurb: 'Reading the requests and responses behind every click.',
+    symbol: 'network',
+    accent: { light: '#1F5FA8', dark: '#8DB9F0' },
+  },
+  {
+    id: 'browser-state',
+    name: 'Console, Storage & Cookies',
+    blurb: 'Errors, saved state and sessions the page keeps in the browser.',
+    symbol: 'externaldrive.fill',
+    accent: { light: '#6D4C9F', dark: '#C2A8EC' },
+  },
+  {
+    id: 'devtools-tricks',
+    name: 'Breaking It on Purpose',
+    blurb: 'Throttling, blocking, overriding and replaying requests.',
+    symbol: 'wrench.and.screwdriver.fill',
+    accent: { light: '#B0431E', dark: '#F59B78' },
+  },
 ];
 
 export const CATEGORY_BY_ID: Record<CategoryId, Category> = Object.fromEntries(

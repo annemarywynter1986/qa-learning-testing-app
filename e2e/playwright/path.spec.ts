@@ -18,6 +18,12 @@ const CATEGORY_IDS = [
   'ai-validation',
   'ai-testing',
   'ai-safety',
+  'compliance',
+  'release',
+  'change',
+  'network',
+  'browser-state',
+  'devtools-tricks',
 ];
 
 test.describe('the learning path', () => {
@@ -31,8 +37,8 @@ test.describe('the learning path', () => {
     }
   });
 
-  test('groups the units into five sections', async ({ page }) => {
-    for (const title of ['Core checks', 'Under the hood', 'Real users', 'The hard parts', 'AI quality']) {
+  test('groups the units into seven sections', async ({ page }) => {
+    for (const title of ['Core checks', 'Under the hood', 'Real users', 'The hard parts', 'AI quality', 'Shipping with confidence', 'Backend through the browser']) {
       await expect(page.getByText(title).first()).toBeAttached();
     }
   });
@@ -78,6 +84,18 @@ test.describe('the learning path', () => {
   test('explains that a locked chapter waits on the first section', async ({ page }) => {
     await el(page, 'unit-card-ai-validation').click();
     await expect(page.getByText(/then take the other chapters in any order/)).toBeVisible();
+  });
+
+  test('jumps straight to a chapter from the jump bar', async ({ page }) => {
+    await expect(el(page, 'section-6-access')).not.toBeInViewport();
+    await el(page, 'jump-section-6').click();
+    await expect(el(page, 'section-6-access')).toBeInViewport();
+    await expect(el(page, 'continue-lesson')).not.toBeInViewport();
+  });
+
+  test('marks locked chapters in the jump bar', async ({ page }) => {
+    await expect(el(page, 'jump-section-1')).toHaveAttribute('aria-label', /Core checks$/);
+    await expect(el(page, 'jump-section-6')).toHaveAttribute('aria-label', /locked/);
   });
 
   test('reports no logged console errors while rendering', async ({ page }) => {

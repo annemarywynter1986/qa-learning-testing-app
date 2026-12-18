@@ -1,14 +1,15 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, type ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableCard, Surface } from '@/components/card';
 import { Icon } from '@/components/icon';
 import { LessonNode, type NodeStatus } from '@/components/lesson-node';
 import { withAlpha } from '@/components/pill';
 import { ProgressBar } from '@/components/progress-bar';
-import { Screen } from '@/components/screen';
+import { Screen, WEB_TAB_BAR_HEIGHT } from '@/components/screen';
 import { StatusBarRow, StatusChip } from '@/components/status-bar-row';
 import { ThemedText } from '@/components/themed-text';
 import { NODE_COLUMN, UnitRow, type UnitState } from '@/components/unit-row';
@@ -65,6 +66,29 @@ export default function PathScreen() {
    */
   const [toggled, setToggled] = useState<Partial<Record<CategoryId, boolean>>>({});
 
+  /**
+   * The path is long, and after Core checks the learner picks any chapter, so
+   * the jump bar scrolls straight to a section instead of a long swipe.
+   */
+  const scrollRef = useRef<ScrollView>(null);
+  const sectionY = useRef<Record<number, number>>({});
+  const insets = useSafeAreaInsets();
+  // Section offsets are measured inside the screen's padded column, and content
+  // scrolls under the status bar on iOS and under the top tab bar on web, so
+  // land the section just below whichever is there.
+  const webBar = Platform.OS === 'web' ? WEB_TAB_BAR_HEIGHT : 0;
+  const columnTop = Spacing.four + webBar;
+  const clearance = (Platform.OS === 'web' ? webBar : insets.top) + Spacing.three;
+  const jumpTo = useCallback(
+    (sectionId: number) => {
+      const y = sectionY.current[sectionId];
+      if (y !== undefined) {
+        scrollRef.current?.scrollTo({ y: Math.max(0, y + columnTop - clearance), animated: true });
+      }
+    },
+    [columnTop, clearance]
+  );
+
   useEffect(() => {
     if (hint === null) return;
     const timer = setTimeout(() => setHint(null), HINT_MS);
@@ -120,7 +144,7 @@ export default function PathScreen() {
 
   return (
     <>
-      <Screen bottomInset={BottomTabInset}>
+      <Screen ref={scrollRef} bottomInset={BottomTabInset}>
         <View style={styles.header}>
           <StatusBarRow>
             <StatusChip
@@ -210,11 +234,16 @@ export default function PathScreen() {
               </View>
             </Surface>
           )}
+
+          <ChapterJumpBar progress={progress} onJump={jumpTo} />
         </View>
 
         {SECTIONS.map((section) => (
           <SectionBlock
             key={section.id}
+            onLayoutY={(y) => {
+              sectionY.current[section.id] = y;
+            }}
             section={section}
             progress={progress}
             upcoming={upcoming}
@@ -238,7 +267,61 @@ export default function PathScreen() {
   );
 }
 
+/** One chip per section; a tap scrolls the path to that section. */
+function ChapterJumpBar({
+  progress,
+  onJump,
+}: {
+  progress: Progress;
+  onJump: (sectionId: number) => void;
+}) {
+  const theme = useTheme();
+
+  return (
+    <View style={styles.jump}>
+      <ThemedText variant="captionStrong" themeColor="textSecondary">
+        Jump to a chapter
+      </ThemedText>
+      {/* Wraps rather than scrolling sideways, so every chapter is always in view. */}
+      <View style={styles.jumpRow} testID="chapter-jump">
+        {SECTIONS.map((section) => {
+          const locked = !isSectionUnlocked(progress, section);
+          return (
+            <Pressable
+              key={section.id}
+              onPress={() => onJump(section.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Jump to section ${section.id}, ${section.title}${locked ? ', locked' : ''}`}
+              testID={`jump-section-${section.id}`}
+              style={({ pressed }) => [
+                styles.jumpChip,
+                {
+                  backgroundColor: pressed ? theme.surfacePressed : theme.surface,
+                  borderColor: theme.border,
+                },
+              ]}>
+              <View style={[styles.jumpNumber, { backgroundColor: locked ? theme.well : theme.tint }]}>
+                {locked ? (
+                  <Icon name="lock.fill" size={10} color={theme.textTertiary} />
+                ) : (
+                  <ThemedText variant="captionStrong" color={theme.textOnAccent}>
+                    {section.id}
+                  </ThemedText>
+                )}
+              </View>
+              <ThemedText variant="captionStrong" themeColor={locked ? 'textTertiary' : 'text'}>
+                {section.title}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 function SectionBlock({
+  onLayoutY,
   section,
   progress,
   upcoming,
@@ -246,6 +329,7 @@ function SectionBlock({
   onUnitPress,
   onNodePress,
 }: {
+  onLayoutY: (y: number) => void;
   section: Section;
   progress: Progress;
   upcoming: Lesson | null;
@@ -256,7 +340,7 @@ function SectionBlock({
   const theme = useTheme();
 
   return (
-    <View style={styles.section}>
+    <View style={styles.section} onLayout={(event) => onLayoutY(event.nativeEvent.layout.y)}>
       <View style={styles.sectionHeader}>
         <Image
           source={SectionBanner[section.id]}
@@ -348,6 +432,31 @@ const NODE_FACE = 52;
 const styles = StyleSheet.create({
   header: {
     gap: Spacing.three,
+  },
+  jump: {
+    gap: Spacing.two,
+  },
+  jumpRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  jumpChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingVertical: Spacing.two,
+    paddingLeft: Spacing.two,
+    paddingRight: Spacing.three,
+    borderRadius: Radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  jumpNumber: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tabular: {
     fontVariant: ['tabular-nums'],

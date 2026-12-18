@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +10,8 @@ type ScreenProps = ViewProps & {
   scroll?: boolean;
   /** Extra bottom padding so content clears a tab bar or pinned footer. */
   bottomInset?: number;
+  /** The underlying ScrollView, for screens that scroll to a position. */
+  ref?: Ref<ScrollView>;
 };
 
 /**
@@ -16,7 +19,7 @@ type ScreenProps = ViewProps & {
  * web fallback for native tabs renders its bar at the top instead, which would
  * otherwise sit over the page heading.
  */
-const WEB_TAB_BAR_HEIGHT = 64;
+export const WEB_TAB_BAR_HEIGHT = 64;
 
 /**
  * Page shell: themed background, safe-area padding, and a centred column that
@@ -27,6 +30,7 @@ export function Screen({
   scroll = true,
   bottomInset = 0,
   style,
+  ref,
   ...rest
 }: ScreenProps) {
   const theme = useTheme();
@@ -55,6 +59,7 @@ export function Screen({
 
   return (
     <ScrollView
+      ref={ref}
       style={[styles.root, { backgroundColor: theme.background }]}
       contentContainerStyle={[styles.scrollContent, padding]}
       contentInsetAdjustmentBehavior="never"

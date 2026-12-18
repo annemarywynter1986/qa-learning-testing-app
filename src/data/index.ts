@@ -16,12 +16,18 @@ import { aiSafetyQuestions } from './questions/ai-safety';
 import { aiTestingQuestions } from './questions/ai-testing';
 import { aiValidationQuestions } from './questions/ai-validation';
 import { apiQuestions } from './questions/api';
+import { browserStateQuestions } from './questions/browser-state';
+import { changeQuestions } from './questions/change';
+import { complianceQuestions } from './questions/compliance';
+import { devtoolsTricksQuestions } from './questions/devtools-tricks';
 import { e2eQuestions } from './questions/e2e';
 import { exploratoryQuestions } from './questions/exploratory';
 import { functionalQuestions } from './questions/functional';
 import { integrationQuestions } from './questions/integration';
+import { networkQuestions } from './questions/network';
 import { performanceQuestions } from './questions/performance';
 import { regressionQuestions } from './questions/regression';
+import { releaseQuestions } from './questions/release';
 import { securityQuestions } from './questions/security';
 import { smokeQuestions } from './questions/smoke';
 import { triageQuestions } from './questions/triage';
@@ -71,6 +77,12 @@ export const ALL_QUESTIONS: readonly Question[] = [
   ...aiValidationQuestions,
   ...aiTestingQuestions,
   ...aiSafetyQuestions,
+  ...complianceQuestions,
+  ...releaseQuestions,
+  ...changeQuestions,
+  ...networkQuestions,
+  ...browserStateQuestions,
+  ...devtoolsTricksQuestions,
 ];
 
 export const QUESTION_BY_ID = new Map(ALL_QUESTIONS.map((question) => [question.id, question]));

@@ -703,3 +703,102 @@ export const lessonsCompleted = (progress: Progress) =>
   LESSONS.filter((lesson) => isLessonComplete(progress, lesson.id)).length;
 
 export const lessonById = (lessonId: string) => LESSON_BY_ID.get(lessonId);
+
+// ---------------------------------------------------------------------------
+// Chapters and focus areas (the profile's "where am I" view)
+// ---------------------------------------------------------------------------
+
+export type ChapterStatus = 'locked' | 'not-started' | 'in-progress' | 'complete';
+
+export type ChapterProgress = {
+  section: Section;
+  status: ChapterStatus;
+  lessonsComplete: number;
+  lessonCount: number;
+  crowns: number;
+  maxCrowns: number;
+  /** Answers given on this chapter's questions, from any mode. */
+  accuracy: Accuracy;
+  /** The first unfinished lesson, when the chapter is open. */
+  next: Lesson | null;
+};
+
+/**
+ * A chapter counts as touched once a lesson is cleared or any of its questions
+ * has been answered — free play and the timed challenge count too.
+ */
+export const chapterProgress = (progress: Progress): ChapterProgress[] =>
+  SECTIONS.map((section) => {
+    const lessons = sectionLessons(section);
+    const stats = unitProgress(progress, lessons);
+    const unitIds = new Set<CategoryId>(section.units.map((unit) => unit.id));
+    const accuracy = accuracyWhere(progress, (id) => {
+      const categoryId = QUESTION_BY_ID.get(id)?.categoryId;
+      return categoryId !== undefined && unitIds.has(categoryId);
+    });
+    const unlocked = isSectionUnlocked(progress, section);
+
+    const status: ChapterStatus =
+      stats.lessonsComplete === stats.lessonCount
+        ? 'complete'
+        : stats.lessonsComplete > 0 || accuracy.seen > 0
+          ? 'in-progress'
+          : unlocked
+            ? 'not-started'
+            : 'locked';
+
+    return {
+      section,
+      status,
+      lessonsComplete: stats.lessonsComplete,
+      lessonCount: stats.lessonCount,
+      crowns: stats.crowns,
+      maxCrowns: stats.maxCrowns,
+      accuracy,
+      next: unlocked ? firstUnfinishedIn(progress, section) : null,
+    };
+  });
+
+/** Enough answers in a topic before its accuracy is worth acting on. */
+export const FOCUS_MIN_ANSWERS = 3;
+/** Topics below this hit rate are suggested for practice. */
+export const FOCUS_ACCURACY_BELOW = 0.8;
+
+export type FocusItem =
+  | { kind: 'weak-topic'; categoryId: CategoryId; accuracy: Accuracy }
+  | { kind: 'mistakes'; count: number }
+  | { kind: 'unfinished-chapter'; chapter: ChapterProgress }
+  | { kind: 'start'; lesson: Lesson };
+
+/**
+ * What to do next, most useful first: the weakest topics, then the mistakes
+ * deck, then chapters left half-done. A fresh profile gets one item — start.
+ */
+export const focusAreas = (progress: Progress, limit = 4): FocusItem[] => {
+  const items: FocusItem[] = [];
+
+  const byCategory = accuracyByCategory(progress);
+  const weak = CATEGORY_IDS.filter((id) => {
+    const accuracy = byCategory[id];
+    return accuracy.seen >= FOCUS_MIN_ANSWERS && (accuracy.ratio ?? 1) < FOCUS_ACCURACY_BELOW;
+  }).sort((a, b) => (byCategory[a].ratio ?? 0) - (byCategory[b].ratio ?? 0));
+  for (const categoryId of weak) {
+    items.push({ kind: 'weak-topic', categoryId, accuracy: byCategory[categoryId] });
+  }
+
+  const deck = mistakeQuestionIds(progress).length;
+  if (deck > 0) items.push({ kind: 'mistakes', count: deck });
+
+  for (const chapter of chapterProgress(progress)) {
+    if (chapter.status === 'in-progress' && chapter.next) {
+      items.push({ kind: 'unfinished-chapter', chapter });
+    }
+  }
+
+  if (items.length === 0) {
+    const lesson = nextLesson(progress);
+    if (lesson) items.push({ kind: 'start', lesson });
+  }
+
+  return items.slice(0, limit);
+};

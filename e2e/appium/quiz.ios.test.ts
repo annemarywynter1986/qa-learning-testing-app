@@ -76,6 +76,12 @@ describe('QA Testing Quiz on iOS', () => {
         'ai-validation',
         'ai-testing',
         'ai-safety',
+        'compliance',
+        'release',
+        'change',
+        'network',
+        'browser-state',
+        'devtools-tricks',
       ];
 
       for (const id of ids) {
@@ -100,6 +106,12 @@ describe('QA Testing Quiz on iOS', () => {
         'ai-validation',
         'ai-testing',
         'ai-safety',
+        'compliance',
+        'release',
+        'change',
+        'network',
+        'browser-state',
+        'devtools-tricks',
       ];
 
       await goPractice(app);
@@ -129,6 +141,18 @@ describe('QA Testing Quiz on iOS', () => {
       for (const level of ['level-easy', 'level-medium', 'level-hard', 'level-all']) {
         expect(await isTestIdDisplayed(app, level)).toBe(true);
       }
+    });
+
+    it('jumps straight to a chapter from the jump bar', async () => {
+      await tapTestId(app, 'jump-section-6');
+      await waitForTestId(app, 'section-6-access');
+      expect(await isTestIdDisplayed(app, 'section-6-access')).toBe(true);
+      expect(await isTestIdDisplayed(app, 'continue-lesson')).toBe(false);
+
+      // Re-tapping the current tab returns to the top of the path.
+      await openTab(app, 'Learn');
+      await waitForTestId(app, 'continue-lesson');
+      expect(await isTestIdDisplayed(app, 'continue-lesson')).toBe(true);
     });
   });
 

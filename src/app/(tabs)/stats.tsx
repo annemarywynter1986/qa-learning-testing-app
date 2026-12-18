@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Surface } from '@/components/card';
-import { withAlpha } from '@/components/pill';
+import { PressableCard, Surface } from '@/components/card';
+import { Pill, withAlpha } from '@/components/pill';
 import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { StatTile } from '@/components/stat-tile';
@@ -12,15 +13,17 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { GameIcon, Mascot, UnitBadge } from '@/constants/art';
 import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
-import { CATEGORIES, DIFFICULTIES, DIFFICULTY_LABELS, LESSONS, TOTAL_CROWNS } from '@/data';
+import { CATEGORIES, CATEGORY_BY_ID, DIFFICULTIES, DIFFICULTY_LABELS, LESSONS, TOTAL_CROWNS, UNIT_BY_ID } from '@/data';
 import { useNow } from '@/hooks/use-now';
 import { useAccent, useTheme } from '@/hooks/use-theme';
 import {
   accuracyByCategory,
   accuracyByDifficulty,
+  chapterProgress,
   DAILY_GOAL_OPTIONS,
   dailyXp,
   effectiveStreak,
+  focusAreas,
   heartsAvailable,
   HEARTS_MAX,
   lessonsCompleted,
@@ -29,6 +32,9 @@ import {
   msUntilNextHeart,
   overallAccuracy,
   totalCrowns,
+  type ChapterProgress,
+  type ChapterStatus,
+  type FocusItem,
 } from '@/store/progress-state';
 import { useProgress } from '@/store/progress-provider';
 
@@ -59,6 +65,8 @@ export default function StatsScreen() {
   const byCategory = useMemo(() => accuracyByCategory(progress), [progress]);
   const byDifficulty = useMemo(() => accuracyByDifficulty(progress), [progress]);
   const missed = useMemo(() => mostMissedQuestions(progress, 5), [progress]);
+  const chapters = useMemo(() => chapterProgress(progress), [progress]);
+  const focus = useMemo(() => focusAreas(progress), [progress]);
 
   const hasHistory = overall.seen > 0;
   const streak = effectiveStreak(progress, now);
@@ -156,6 +164,10 @@ export default function StatsScreen() {
           style={styles.half}
         />
       </View>
+
+      <FocusList items={focus} />
+
+      <ChapterList chapters={chapters} />
 
       <View style={styles.section}>
         <ThemedText variant="heading">Daily goal</ThemedText>
@@ -369,6 +381,164 @@ export default function StatsScreen() {
   );
 }
 
+const STATUS_LABEL: Record<ChapterStatus, string> = {
+  locked: 'Locked',
+  'not-started': 'Not started',
+  'in-progress': 'In progress',
+  complete: 'Complete',
+};
+
+const percent = (ratio: number | null) => (ratio === null ? '—' : `${Math.round(ratio * 100)}%`);
+
+/** "What to work on": the next most useful thing, each one tappable. */
+function FocusList({ items }: { items: readonly FocusItem[] }) {
+  const router = useRouter();
+  const theme = useTheme();
+  const resolveAccent = useAccent();
+  if (items.length === 0) return null;
+
+  const rowFor = (item: FocusItem) => {
+    switch (item.kind) {
+      case 'weak-topic': {
+        const category = CATEGORY_BY_ID[item.categoryId];
+        return {
+          key: `topic-${item.categoryId}`,
+          badge: UnitBadge[item.categoryId],
+          title: `Practise ${category.name}`,
+          detail: `${percent(item.accuracy.ratio)} correct over ${item.accuracy.seen} answers`,
+          color: resolveAccent(category.accent),
+          go: () => router.push(`/category/${item.categoryId}`),
+        };
+      }
+      case 'mistakes':
+        return {
+          key: 'mistakes',
+          badge: Mascot.oops,
+          title: 'Clear your mistakes deck',
+          detail: `${item.count} question${item.count === 1 ? '' : 's'} to get right twice`,
+          color: theme.warning,
+          go: () => router.push('/lesson?mode=practice'),
+        };
+      case 'unfinished-chapter': {
+        const next = item.chapter.next!;
+        return {
+          key: `chapter-${item.chapter.section.id}`,
+          badge: UnitBadge[next.unitId],
+          title: `Finish ${item.chapter.section.title}`,
+          detail: `Next: ${UNIT_BY_ID[next.unitId].category.name} · ${next.title}`,
+          color: theme.tint,
+          go: () => router.push(`/lesson?id=${next.id}`),
+        };
+      }
+      case 'start':
+        return {
+          key: 'start',
+          badge: UnitBadge[item.lesson.unitId],
+          title: 'Start with Core checks',
+          detail: `${UNIT_BY_ID[item.lesson.unitId].category.name} · ${item.lesson.title}`,
+          color: theme.tint,
+          go: () => router.push(`/lesson?id=${item.lesson.id}`),
+        };
+    }
+  };
+
+  return (
+    <View style={styles.section} testID="profile-focus">
+      <ThemedText variant="heading">What to work on</ThemedText>
+      {items.map((item) => {
+        const row = rowFor(item);
+        return (
+          <PressableCard
+            key={row.key}
+            onPress={row.go}
+            testID={`focus-${row.key}`}
+            accessibilityLabel={`${row.title}. ${row.detail}`}
+            style={[styles.focusRow, { borderColor: withAlpha(row.color, 0.35) }]}>
+            <Image source={row.badge} style={styles.focusBadge} contentFit="contain" />
+            <View style={styles.levelLabel}>
+              <ThemedText variant="bodyStrong">{row.title}</ThemedText>
+              <ThemedText variant="caption" themeColor="textSecondary">
+                {row.detail}
+              </ThemedText>
+            </View>
+            <Icon name="chevron.right" size={13} color={theme.textTertiary} />
+          </PressableCard>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Every chapter with where the learner stands in it. */
+function ChapterList({ chapters }: { chapters: readonly ChapterProgress[] }) {
+  const theme = useTheme();
+
+  const statusColor: Record<ChapterStatus, string> = {
+    locked: theme.textTertiary,
+    'not-started': theme.textSecondary,
+    'in-progress': theme.tint,
+    complete: theme.success,
+  };
+
+  return (
+    <View style={styles.section} testID="profile-chapters">
+      <ThemedText variant="heading">Chapters</ThemedText>
+      <Surface style={styles.levelCard}>
+        {chapters.map((chapter, index) => (
+          <View
+            key={chapter.section.id}
+            testID={`chapter-${chapter.section.id}`}
+            accessible
+            accessibilityLabel={`Section ${chapter.section.id}, ${chapter.section.title}: ${
+              STATUS_LABEL[chapter.status]
+            }, ${chapter.lessonsComplete} of ${chapter.lessonCount} lessons, ${chapter.crowns} crowns, accuracy ${percent(
+              chapter.accuracy.ratio
+            )}`}
+            style={[
+              styles.chapterRow,
+              index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
+            ]}>
+            <View style={styles.chapterTop}>
+              <View
+                style={[
+                  styles.chapterNumber,
+                  { backgroundColor: chapter.status === 'locked' ? theme.well : withAlpha(statusColor[chapter.status], 0.16) },
+                ]}>
+                {chapter.status === 'locked' ? (
+                  <Icon name="lock.fill" size={11} color={theme.textTertiary} />
+                ) : chapter.status === 'complete' ? (
+                  <Icon name="checkmark" size={12} color={theme.success} />
+                ) : (
+                  <ThemedText variant="captionStrong" color={statusColor[chapter.status]}>
+                    {chapter.section.id}
+                  </ThemedText>
+                )}
+              </View>
+              <View style={styles.levelLabel}>
+                <ThemedText variant="captionStrong" themeColor={chapter.status === 'locked' ? 'textTertiary' : 'text'}>
+                  {chapter.section.title}
+                </ThemedText>
+                <ThemedText variant="caption" themeColor="textTertiary">
+                  {chapter.lessonsComplete}/{chapter.lessonCount} lessons · {chapter.crowns}/{chapter.maxCrowns} crowns
+                  {chapter.accuracy.seen > 0 ? ` · ${percent(chapter.accuracy.ratio)} correct` : ''}
+                </ThemedText>
+              </View>
+              <Pill label={STATUS_LABEL[chapter.status]} color={statusColor[chapter.status]} />
+            </View>
+            <ProgressBar
+              value={chapter.lessonCount === 0 ? 0 : chapter.lessonsComplete / chapter.lessonCount}
+              color={chapter.status === 'complete' ? theme.success : theme.tint}
+              height={6}
+              animate={false}
+              label={`${chapter.section.title} lessons cleared`}
+            />
+          </View>
+        ))}
+      </Surface>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   header: {
     gap: Spacing.one,
@@ -466,6 +636,32 @@ const styles = StyleSheet.create({
   categoryBadge: {
     width: 28,
     height: 28,
+  },
+  focusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  focusBadge: {
+    width: 40,
+    height: 40,
+  },
+  chapterRow: {
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+  },
+  chapterTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  chapterNumber: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   levelLabel: {
     flex: 1,

@@ -8,10 +8,12 @@ import {
   applyRun,
   awardXp,
   bestScoreFor,
+  chapterProgress,
   crownsFor,
   dailyXp,
   effectiveStreak,
   emptyProgress,
+  focusAreas,
   HEART_REFILL_MS,
   HEARTS_MAX,
   heartsAvailable,
@@ -879,5 +881,119 @@ describe('applyLeaderboardEntry', () => {
     expect(progress.leaderboard).toHaveLength(MAX_LEADERBOARD_ENTRIES);
     // The lowest scores are the ones dropped.
     expect(progress.leaderboard.at(-1)!.score).toBeGreaterThan(0);
+  });
+});
+
+describe('chapterProgress and focusAreas', () => {
+  const [coreChecks, ...laterChapters] = SECTIONS;
+  const coreLessons = coreChecks.units.flatMap((unit) => unit.lessons);
+
+  /** One lesson run with the given answers, cleared unless told otherwise. */
+  const run = (
+    lessonId: string,
+    answers: { questionId: string; wasCorrect: boolean }[],
+    finishedAt = day(10)
+  ): LessonResult => ({
+    lessonId,
+    xp: 10,
+    perfect: false,
+    outOfHearts: false,
+    heartsLeft: 4,
+    answers,
+    finishedAt,
+  });
+
+  it('starts with Core checks open and every other chapter locked', () => {
+    const chapters = chapterProgress(emptyProgress());
+    expect(chapters).toHaveLength(SECTIONS.length);
+    expect(chapters[0].status).toBe('not-started');
+    expect(chapters[0].next?.id).toBe(coreLessons[0].id);
+    for (const chapter of chapters.slice(1)) {
+      expect(chapter.status).toBe('locked');
+      expect(chapter.next).toBeNull();
+    }
+  });
+
+  it('marks a chapter in progress once a lesson is cleared, with counts and accuracy', () => {
+    const [first] = coreLessons;
+    const progress = applyLessonResult(
+      emptyProgress(),
+      run(first.id, [
+        { questionId: first.questionIds[0], wasCorrect: true },
+        { questionId: first.questionIds[1], wasCorrect: false },
+      ])
+    );
+    const [core] = chapterProgress(progress);
+
+    expect(core.status).toBe('in-progress');
+    expect(core.lessonsComplete).toBe(1);
+    expect(core.lessonCount).toBe(coreLessons.length);
+    expect(core.crowns).toBe(1);
+    expect(core.accuracy).toEqual({ seen: 2, correct: 1, ratio: 0.5 });
+    expect(core.next?.id).toBe(coreLessons[1].id);
+  });
+
+  it('counts answers from free play as touching a locked chapter', () => {
+    const question = ALL_QUESTIONS.find((q) => q.categoryId === laterChapters[0].units[0].id)!;
+    const progress = applyPracticeResult(emptyProgress(), {
+      answers: [{ questionId: question.id, wasCorrect: true }],
+      perfect: true,
+      finishedAt: day(10),
+    });
+    expect(chapterProgress(progress)[1].status).toBe('in-progress');
+  });
+
+  it('marks a fully cleared chapter complete and opens the rest', () => {
+    const progress = coreLessons.reduce(
+      (current, lesson, index) => applyLessonResult(current, run(lesson.id, [], day(10) + index)),
+      emptyProgress()
+    );
+    const [core, ...rest] = chapterProgress(progress);
+    expect(core.status).toBe('complete');
+    expect(core.next).toBeNull();
+    for (const chapter of rest) expect(chapter.status).toBe('not-started');
+  });
+
+  it('suggests starting the path on a fresh profile', () => {
+    expect(focusAreas(emptyProgress())).toEqual([{ kind: 'start', lesson: coreLessons[0] }]);
+  });
+
+  it('puts the weakest topic first, then the mistakes deck, then unfinished chapters', () => {
+    const smoke = ALL_QUESTIONS.filter((q) => q.categoryId === 'smoke').slice(0, 4);
+    const functional = ALL_QUESTIONS.filter((q) => q.categoryId === 'functional').slice(0, 4);
+    const progress = applyLessonResult(
+      emptyProgress(),
+      run(coreLessons[0].id, [
+        // Smoke: 1 of 4 correct. Functional: 3 of 4.
+        ...smoke.map((q, i) => ({ questionId: q.id, wasCorrect: i === 0 })),
+        ...functional.map((q, i) => ({ questionId: q.id, wasCorrect: i !== 0 })),
+      ])
+    );
+
+    const kinds = focusAreas(progress).map((item) => item.kind);
+    expect(kinds).toEqual(['weak-topic', 'weak-topic', 'mistakes', 'unfinished-chapter']);
+    const [weakest, second] = focusAreas(progress);
+    expect(weakest).toMatchObject({ kind: 'weak-topic', categoryId: 'smoke' });
+    expect(second).toMatchObject({ kind: 'weak-topic', categoryId: 'functional' });
+  });
+
+  it('ignores a topic with too few answers to judge', () => {
+    const [question] = ALL_QUESTIONS.filter((q) => q.categoryId === 'smoke');
+    const progress = applyLessonResult(
+      emptyProgress(),
+      run(coreLessons[0].id, [{ questionId: question.id, wasCorrect: false }])
+    );
+    expect(focusAreas(progress).some((item) => item.kind === 'weak-topic')).toBe(false);
+  });
+
+  it('caps the list', () => {
+    const progress = applyLessonResult(
+      emptyProgress(),
+      run(
+        coreLessons[0].id,
+        ALL_QUESTIONS.map((q) => ({ questionId: q.id, wasCorrect: false }))
+      )
+    );
+    expect(focusAreas(progress, 3)).toHaveLength(3);
   });
 });

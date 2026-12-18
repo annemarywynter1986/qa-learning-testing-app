@@ -74,6 +74,8 @@ export function QuizRunner({
   );
 
   const scrollRef = useRef<ScrollView>(null);
+  /** The explanation box is capped in height; flashing its bar shows it scrolls. */
+  const explanationRef = useRef<ScrollView>(null);
   /** Guards against handing the same run over twice if effects re-fire. */
   const hasFinished = useRef(false);
 
@@ -333,7 +335,12 @@ export function QuizRunner({
               />
             </View>
 
-            <ScrollView style={styles.explanationScroll} contentContainerStyle={styles.explanationContent}>
+            <ScrollView
+              ref={explanationRef}
+              style={styles.explanationScroll}
+              contentContainerStyle={styles.explanationContent}
+              onContentSizeChange={() => explanationRef.current?.flashScrollIndicators()}
+              persistentScrollbar>
               <ThemedText variant="body" themeColor="textSecondary" testID="quiz-explanation-text">
                 {question.explanation}
               </ThemedText>
