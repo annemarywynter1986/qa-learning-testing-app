@@ -32,6 +32,7 @@ an iPhone 17 Pro simulator, iOS 26.5.
   <img src="docs/screenshots/browser-section.jpg" width="220" alt="Section 7, Backend through the browser: the DevTools workshop banner and The Network Tab unit in progress">
 </p>
 <p align="center">
+  <img src="docs/screenshots/building-ai-section.jpg" width="220" alt="Section 8, Building with AI: the robot workshop banner, Prompt & Context Engineering finished and Test Harnesses for AI in progress">
   <img src="docs/screenshots/profile-chapters.jpg" width="220" alt="Profile: what to work on next, and progress for every chapter">
 </p>
 
